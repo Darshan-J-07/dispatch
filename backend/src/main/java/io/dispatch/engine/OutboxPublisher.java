@@ -18,7 +18,7 @@ public class OutboxPublisher {
 
     private record Pending(long id, UUID job, long revision) {}
 
-    @Transactional
+    @Transactional(timeout = 10)
     public int publish() {
         var pending = db.query("""
                 select id,job_id,revision from outbox where published_at is null
@@ -26,7 +26,7 @@ public class OutboxPublisher {
                 """, (row, index) -> new Pending(row.getLong(1), row.getObject(2, UUID.class), row.getLong(3)));
         for (Pending record : pending) {
             delivery.publish(record.job, record.revision);
-            db.update("update outbox set published_at=now() where id=?", record.id);
+            db.update("update outbox set published_at=clock_timestamp() where id=?", record.id);
         }
         return pending.size();
     }

@@ -167,10 +167,7 @@ public class WorkflowStore {
                 row.getString(4), date(row, "next_at")));
         Instant now = jobs.now();
         for (Recurrence item : due) {
-            boolean active = Boolean.TRUE.equals(db.queryForObject("""
-                    select exists(select 1 from jobs where schedule_id=? and state not in %s)
-                    """.formatted(TERMINAL), Boolean.class, item.id));
-            if (!active) jobs.insert(UUID.randomUUID(), item.owner, deserialize(item.job), now, null, item.id, item.when);
+            if (!jobs.activeOccurrence(item.id)) jobs.insert(UUID.randomUUID(), item.owner, deserialize(item.job), now, null, item.id, item.when);
             Instant next = CronSchedule.next(item.cron, now.isAfter(item.when) ? now : item.when);
             db.update("update recurring_schedules set next_at=? where id=?", ts(next), item.id);
         }

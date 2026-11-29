@@ -9,6 +9,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -35,6 +36,25 @@ public class RedisDelivery {
             if acknowledged > 0 then redis.call('XDEL', KEYS[1], ARGV[2]) end
             return acknowledged
             """, Long.class);
+    private static final DefaultRedisScript<Long> PRUNE = new DefaultRedisScript<>("""
+            local consumers = redis.pcall('XINFO', 'CONSUMERS', KEYS[1], ARGV[1])
+            if consumers.err then
+                if string.find(consumers.err, 'NOGROUP', 1, true)
+                    or string.find(consumers.err, 'no such key', 1, true) then return 0 end
+                return redis.error_reply(consumers.err)
+            end
+            local removed = 0
+            for _, consumer in ipairs(consumers) do
+                local fields = {}
+                for i = 1, #consumer, 2 do fields[consumer[i]] = consumer[i + 1] end
+                if fields.pending == 0 and fields.idle >= tonumber(ARGV[2]) then
+                    redis.call('XGROUP', 'DELCONSUMER', KEYS[1], ARGV[1], fields.name)
+                    removed = removed + 1
+                    if removed >= 32 then break end
+                end
+            end
+            return removed
+            """, Long.class);
     @SuppressWarnings("rawtypes")
     private static final DefaultRedisScript<List> RECLAIM = new DefaultRedisScript<>("""
             local result = redis.call('XAUTOCLAIM', KEYS[1], ARGV[1], ARGV[2], '30000', ARGV[3], 'COUNT', ARGV[4])
@@ -57,6 +77,10 @@ public class RedisDelivery {
     }
 
     public void ack(String id) { redis.execute(ACK, KEYS, GROUP, id); }
+
+    long pruneConsumers(Duration idle) {
+        return redis.execute(PRUNE, KEYS, GROUP, Long.toString(idle.toMillis()));
+    }
 
     @SuppressWarnings("unchecked")
     public List<Message> read(UUID worker, int count) {
@@ -86,7 +110,11 @@ public class RedisDelivery {
 
     private Message message(String id, Map<String, String> data) {
         try {
-            return new Message(id, UUID.fromString(data.get("job")), Long.parseLong(data.get("revision")));
+            String value = data.get("job");
+            UUID job = UUID.fromString(value);
+            long revision = Long.parseLong(data.get("revision"));
+            if (!job.toString().equalsIgnoreCase(value) || revision < 1) throw new IllegalArgumentException("Invalid delivery");
+            return new Message(id, job, revision);
         } catch (IllegalArgumentException | NullPointerException e) {
             // A malformed transport record cannot refer to a supported durable attempt.
             ack(id);

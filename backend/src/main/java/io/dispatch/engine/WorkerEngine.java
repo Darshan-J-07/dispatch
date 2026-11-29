@@ -20,6 +20,7 @@ import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
@@ -81,8 +82,15 @@ public class WorkerEngine {
             if (count > 0) messages.addAll(redis.read(id, count));
             for (var message : messages) {
                 if (message.job() == null) continue;
-                capacity.acquireUninterruptibly();
-                pool.execute(() -> execute(message));
+                if (!capacity.tryAcquire()) return;
+                try {
+                    pool.execute(() -> execute(message));
+                } catch (RejectedExecutionException e) {
+                    capacity.release();
+                    meters.counter("dispatch.worker.errors").increment();
+                    // The delivery is still pending and can be reclaimed by another worker.
+                    return;
+                }
             }
         } catch (DataAccessException e) {
             groupReady = false;
@@ -183,11 +191,11 @@ public class WorkerEngine {
         reportQuietly("DRAINING");
         try {
             if (!pool.awaitTermination(8, TimeUnit.SECONDS)) {
-                pool.shutdownNow();
+                capacity.release(pool.shutdownNow().size());
                 pool.awaitTermination(2, TimeUnit.SECONDS);
             }
         } catch (InterruptedException e) {
-            pool.shutdownNow();
+            capacity.release(pool.shutdownNow().size());
             Thread.currentThread().interrupt();
         } finally {
             reportQuietly("OFFLINE");
@@ -225,7 +233,7 @@ public class WorkerEngine {
         synchronized boolean canFinish() { return !cancelled && !closed; }
 
         synchronized void interrupt() {
-            if (closed) return;
+            if (closed || cancelled) return;
             cancelled = true;
             thread.interrupt();
         }

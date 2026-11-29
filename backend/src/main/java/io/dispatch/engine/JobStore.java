@@ -122,6 +122,8 @@ public class JobStore {
                     ) candidate
                 )
                 select j.* from heads h join jobs j on j.id=h.id
+                where j.state in ('SCHEDULED','RETRY_WAIT') and j.available_at <= now()
+                    and (j.expires_at is null or j.expires_at > now())
                 order by h.rank,j.priority desc,j.id limit ? for update of j skip locked
                 """, JOB, BATCH, slots);
         for (Job job : jobs) {
@@ -228,17 +230,34 @@ public class JobStore {
 
     @Transactional
     public void retry(UUID id, String actor, boolean admin, boolean deadLetterOnly) {
+        UUID schedule = db.query("select schedule_id from jobs where id=? and (? or owner=?)",
+                (row, index) -> row.getObject(1, UUID.class), id, admin, actor).stream()
+                .filter(Objects::nonNull).findFirst().orElse(null);
+        if (schedule != null) {
+            // Keep the same schedule-before-job lock order as occurrence creation.
+            db.queryForObject("select id from recurring_schedules where id=? for update", UUID.class, schedule);
+        }
         Job job = accessible(id, actor, admin);
         if (job.workflow != null) throw new DomainError(409, "Workflow jobs cannot be retried independently");
         if (deadLetterOnly && job.state != DEAD_LETTERED) throw new DomainError(409, "Job is not dead-lettered");
         if (expired(job, now())) throw new DomainError(409, "Expired jobs cannot be retried");
         job.state.requireTransition(SCHEDULED);
+        if (schedule != null && activeOccurrence(schedule)) {
+            throw new DomainError(409, "Another occurrence of this schedule is active");
+        }
         db.update("""
                 update jobs set state='SCHEDULED', available_at=now(), tries=0,
                     queued_at=null,started_at=null,finished_at=null,failure=null,result=null where id=?
                 """, id);
         event(id, null, job.state, SCHEDULED, "Manual retry");
         audit(actor, "JOB_RETRIED", id);
+    }
+
+    boolean activeOccurrence(UUID schedule) {
+        return Boolean.TRUE.equals(db.queryForObject("""
+                select exists(select 1 from jobs where schedule_id=?
+                    and state in ('SCHEDULED','QUEUED','RUNNING','RETRY_WAIT'))
+                """, Boolean.class, schedule));
     }
 
     void cancelWorkflowJobs(UUID workflow, String reason) {

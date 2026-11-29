@@ -20,10 +20,10 @@ class SchedulerLoop {
     void tick() { jobs.schedule(); }
 
     @Scheduled(fixedDelay = 500)
-    void coordinate() {
-        workflows.occurrences();
-        workflows.advance();
-    }
+    void materializeOccurrences() { workflows.occurrences(); }
+
+    @Scheduled(fixedDelay = 500)
+    void advanceWorkflows() { workflows.advance(); }
 }
 
 @Component
@@ -31,17 +31,22 @@ class SchedulerLoop {
 class RecoveryLoop {
     private final JobStore jobs;
     private final JdbcTemplate db;
+    private final RedisDelivery delivery;
 
-    RecoveryLoop(JobStore jobs, JdbcTemplate db) {
+    RecoveryLoop(JobStore jobs, JdbcTemplate db, RedisDelivery delivery) {
         this.jobs = jobs;
         this.db = db;
+        this.delivery = delivery;
     }
 
     @Scheduled(fixedDelay = 500)
-    void tick() {
-        jobs.recover();
-        jobs.redeliver();
-    }
+    void recoverAttempts() { jobs.recover(); }
+
+    @Scheduled(fixedDelay = 500)
+    void redeliverJobs() { jobs.redeliver(); }
+
+    @Scheduled(fixedDelay = 60000)
+    void cleanConsumers() { delivery.pruneConsumers(java.time.Duration.ofMinutes(10)); }
 
     @Scheduled(fixedDelay = 60000)
     void retention() {
