@@ -15,7 +15,7 @@ Use bullets that reflect the work you can independently demonstrate. Dispatch wa
 
 ## Verification
 
-A local Windows environment ran Java 21, PostgreSQL 17.12, Redis 8.2.10 and multiple independent Java workers. The initial baseline passed 45 checks. The pre-release audit records the expanded suite and results. An eight-worker run completed 10,000 synthetic jobs in 152.40 seconds with zero failures. The recorded crash demonstration shows a lost first lease followed by a successful new fence on another worker. [Current audit and test results](../PRE_RELEASE_AUDIT.md) · [Raw benchmark workloads and observed results](../benchmarks/README.md)
+A local Windows environment ran Java 21, PostgreSQL 17.12, Redis 8.2.10 and multiple independent Java workers. The [release readiness record](RELEASE_READINESS.md) documents the Spring upgrade regressions. An eight-worker run completed 10,000 synthetic jobs in 152.40 seconds with zero failures. The recorded crash demonstration shows a lost first lease followed by a successful new fence on another worker. [Pre-release audit](../PRE_RELEASE_AUDIT.md) · [Raw benchmark workloads and observed results](../benchmarks/README.md)
 
 The benchmark uses a bounded synthetic handler and a single development host. The current evidence comes from a local test deployment. Container builds and hosted CI execution require a Docker-capable runner.
 
@@ -26,15 +26,14 @@ The benchmark uses a bounded synthetic handler and a single development host. Th
   {\textbf{Dispatch -- Distributed Job Execution Engine} $|$
   \emph{Java 21, Spring Boot, PostgreSQL, Redis, React}}{}
   \resumeItemListStart
-    \resumeItem{Distributed job execution engine with bounded concurrent
-      workers, priority aging, automatic retries, and dead-letter recovery.}
-    \resumeItem{Transactional outbox, Redis Streams consumer groups,
-      PostgreSQL leases, and fencing for at-least-once delivery and
-      stale result rejection.}
-    \resumeItem{DAG workflow orchestration with topological validation,
-      transactional fan-in, and an authenticated real-time React console.}
-    \resumeItem{Verified worker crash recovery with real PostgreSQL and Redis.
-      Completed 10,000 synthetic jobs with eight workers on one host and zero failures.}
+    \resumeItem{Built a distributed job execution engine with Java 21 and Spring Boot,
+      using bounded workers, priority aging, retries, and a dead-letter queue.}
+    \resumeItem{Implemented at-least-once delivery with a PostgreSQL transactional outbox,
+      Redis Streams consumer groups, and worker leases with fencing to reject stale results.}
+    \resumeItem{Orchestrated DAG workflows with topological validation and transactional
+      fan-in, and built a real-time React console secured by Spring Security.}
+    \resumeItem{Verified cross-worker crash recovery and benchmarked 10,000 synthetic jobs
+      at 65.62 jobs per second with eight workers on one host and zero job failures.}
   \resumeItemListEnd
 ```
 

@@ -1,5 +1,7 @@
 # Dispatch pre-release audit
 
+This audit records the Spring Boot 3.5 baseline. See the [release readiness record](docs/RELEASE_READINESS.md) for the subsequent Spring upgrade and current publication status.
+
 **Release verdict · READY WITH DOCUMENTED LIMITATIONS**
 
 The audited source is suitable for a GitHub source release after the owner approves publication and reviews the author-email exposure. Native verification passed. A hosted deployment still needs a patched Spring release line and an observed Docker and CI run.

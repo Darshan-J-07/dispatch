@@ -1,6 +1,6 @@
 # Dispatch project report
 
-This report records the initial implementation and measurement baseline. The [pre-release audit](PRE_RELEASE_AUDIT.md) records subsequent fixes, independent verification, and the publication verdict.
+This report records the initial implementation and measurement baseline. The [pre-release audit](PRE_RELEASE_AUDIT.md) records subsequent fixes and independent verification. The [release readiness record](docs/RELEASE_READINESS.md) covers the Spring upgrade and current verification.
 
 ## 1. Executive summary
 
@@ -16,7 +16,7 @@ The engine supports immediate and delayed jobs, UTC recurring schedules, fair pr
 
 ## 4. Technology stack
 
-Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA and Redis, JDBC, Flyway, Maven, PostgreSQL 17.12, Redis 8.2.10, React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, Recharts, Actuator, Micrometer, Prometheus 3.8.1, Grafana 13.3.2, JUnit 5, Mockito, Testcontainers, Vitest, React Testing Library and Playwright.
+Java 21, Spring Boot 4.1.3, Spring Framework 7.0.11, Spring Security, Spring Data JPA and Redis, JDBC, Flyway, Maven, PostgreSQL 17.12, Redis 8.2.10, React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, Recharts, Actuator, Micrometer, Prometheus 3.8.1, Grafana 13.3.2, JUnit 5, Mockito, Testcontainers, Vitest, React Testing Library and Playwright.
 
 ## 5. Engineering decisions
 
@@ -109,11 +109,11 @@ The screenshot set includes the live overview, submission, a running job, succes
 
 ## 18. Repository and publication
 
-Target repository [Darshan-J-07/dispatch](https://github.com/Darshan-J-07/dispatch). The Git remote is prepared locally. Repository creation and publication await confirmation.
+The public repository is pending approval. The intended address is [Darshan-J-07/dispatch](https://github.com/Darshan-J-07/dispatch). The verified application source revision is `61cda2907cc9301270c2a8e5d27f407cafb9216a`. Hosted GitHub Actions status is pending publication.
 
-**Description** · Distributed job execution engine with concurrent workers, priority scheduling, automatic retries, workflow orchestration and real-time monitoring.
+**Description** · Distributed job execution engine with concurrent Java workers, priority scheduling, failure recovery, workflow orchestration and real-time monitoring.
 
-**Topics** · java, spring-boot, redis, postgresql, distributed-systems, job-scheduler, concurrency, react, docker, software-engineering.
+**Topics** · java, spring-boot, redis, postgresql, distributed-systems, concurrency, job-scheduler, react, docker, software-engineering.
 
 ## 19. Resume-ready LaTeX
 

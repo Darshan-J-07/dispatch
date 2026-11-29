@@ -31,7 +31,7 @@ The delivery model is **at least once**. A stale result cannot change the durabl
 
 ## Stack
 
-Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Spring Data Redis, JDBC, Flyway, PostgreSQL, Redis Streams, React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, Recharts, Actuator, Micrometer, Prometheus, Grafana, Docker Compose and GitHub Actions.
+Java 21, Spring Boot 4.1.3, Spring Framework 7.0.11, Spring Security, Spring Data JPA, Spring Data Redis, JDBC, Flyway, PostgreSQL, Redis Streams, React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, Recharts, Actuator, Micrometer, Prometheus, Grafana, Docker Compose and GitHub Actions.
 
 ## Quick start
 
@@ -101,7 +101,7 @@ Submit a workflow to `POST /api/v1/workflows`.
 
 ## Verification and demo
 
-See the [pre-release audit](PRE_RELEASE_AUDIT.md) for the latest verification, current release verdict, and review of the original benchmark. The figures below describe the initial baseline.
+See the [release readiness record](docs/RELEASE_READINESS.md) for the upgraded build and dependency checks. The [pre-release audit](PRE_RELEASE_AUDIT.md) records the baseline regressions and independent review of the original benchmark.
 
 The native verification passed 24 Java unit tests, 10 real-service integrations, 4 frontend unit tests and 7 browser tests against the compiled frontend. A forced worker exit recovered on a different worker. The eight-worker run completed all 10,000 synthetic jobs at 65.62 jobs per second with zero failures. [Final project report](PROJECT_REPORT.md)
 
