@@ -3,3 +3,12 @@ dist
 test-results
 playwright-report
 *.log
+.env
+.env.*
+.npmrc
+.git
+local-runtime
+*.pid
+*.dump
+*.sql.gz
+*.sqlite*

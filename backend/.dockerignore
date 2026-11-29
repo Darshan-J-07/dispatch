@@ -1,2 +1,10 @@
 target
 *.log
+.env
+.env.*
+.git
+local-runtime
+*.pid
+*.dump
+*.sql.gz
+*.sqlite*
