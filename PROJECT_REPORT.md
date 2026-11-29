@@ -97,7 +97,7 @@ Use the standard Compose setup with two workers or the native PowerShell launche
 
 ## 16. Screenshots
 
-The screenshot set includes the live overview, submission, a running job, successful job history, retry and dead-letter views, worker health, workflow graph, monitoring and mobile. [Screenshot index](docs/screenshots/)
+The current gallery covers both overview themes, sign-in, job submission, running and completed jobs, automatic retry, dead letters, worker health, workflows, application and Grafana monitoring, and mobile layout. [Screenshot index](docs/screenshots/)
 
 ## 17. Git milestones
 
@@ -109,11 +109,11 @@ The screenshot set includes the live overview, submission, a running job, succes
 
 ## 18. Repository and publication
 
-The public repository is pending approval. The intended address is [Darshan-J-07/dispatch](https://github.com/Darshan-J-07/dispatch). The verified application source revision is `61cda2907cc9301270c2a8e5d27f407cafb9216a`. Hosted GitHub Actions status is pending publication.
+The source is public at [Darshan-J-07/dispatch](https://github.com/Darshan-J-07/dispatch). The first public revision was `633bb933b7758b6a5b7792c89887e5e37bbd3df5`. Its hosted backend, frontend and Docker Compose browser jobs passed. The UI release refreshed the screenshots and reran frontend verification. [First publication run](https://github.com/Darshan-J-07/dispatch/actions/runs/46294916701) · [Current verification runs](https://github.com/Darshan-J-07/dispatch/actions/workflows/verify.yml)
 
-**Description** · Distributed job execution engine with concurrent Java workers, priority scheduling, failure recovery, workflow orchestration and real-time monitoring.
+**Description** · Distributed job execution engine with concurrent Java workers, priority scheduling, fault tolerance, workflow orchestration and real-time monitoring.
 
-**Topics** · java, spring-boot, redis, postgresql, distributed-systems, concurrency, job-scheduler, react, docker, software-engineering.
+**Topics** · java, spring-boot, redis, postgresql, distributed-systems, concurrency, job-scheduler, workflow-orchestration, fault-tolerance, react, typescript, docker, prometheus, grafana, software-engineering.
 
 ## 19. Resume-ready LaTeX
 
@@ -125,7 +125,7 @@ The API owns local sessions. Durable cross-service side effects need destination
 
 ## 21. Blockers
 
-The host has a Docker client without a daemon and no installed WSL distribution. Native PostgreSQL, Redis, Prometheus and Grafana provided a disposable test environment. Container integration, image build, hosted CI and public publication remain pending.
+The host has a Docker client without a daemon and no installed WSL distribution. Native PostgreSQL, Redis, Prometheus and Grafana provided a disposable test environment. Hosted CI subsequently verified the container build and Compose browser suite. Public demo hosting awaits infrastructure authorization.
 
 ## 22. What to learn before interviews
 

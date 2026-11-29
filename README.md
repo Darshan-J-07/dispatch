@@ -2,6 +2,10 @@
 
 Dispatch moves scheduled and long-running work out of request threads. PostgreSQL owns job state, Redis Streams delivers work, and independently running Java workers execute registered handlers. The React console shows live jobs, histories, workflow graphs, worker health and throughput.
 
+![Dispatch console with verified local jobs](docs/screenshots/overview.png)
+
+[Screen gallery](docs/screenshots/) · [Local setup](#quick-start) · [Architecture](docs/architecture/ENGINE.md) · [Engineering guide](docs/ENGINEERING_GUIDE.md) · [Project report](PROJECT_REPORT.md)
+
 - Priority aging, delayed and recurring runs, and bounded worker concurrency
 - Transactional outbox, fenced leases, automatic retries and dead-letter requeue
 - DAG workflows with fan-out, fan-in, cancellation and two failure policies
@@ -103,7 +107,9 @@ Submit a workflow to `POST /api/v1/workflows`.
 
 See the [release readiness record](docs/RELEASE_READINESS.md) for the upgraded build and dependency checks. The [pre-release audit](PRE_RELEASE_AUDIT.md) records the baseline regressions and independent review of the original benchmark.
 
-The native verification passed 24 Java unit tests, 10 real-service integrations, 4 frontend unit tests and 7 browser tests against the compiled frontend. A forced worker exit recovered on a different worker. The eight-worker run completed all 10,000 synthetic jobs at 65.62 jobs per second with zero failures. [Final project report](PROJECT_REPORT.md)
+The release verification covers 26 Java unit tests, 20 integrations with PostgreSQL and Redis, 4 frontend unit tests and 8 browser tests. The UI release reran lint, type-checking, the production build and both frontend suites against the live local stack. [GitHub Actions runs](https://github.com/Darshan-J-07/dispatch/actions/workflows/verify.yml)
+
+A forced worker exit recovered on a different worker. The historical eight-worker run completed 10,000 synthetic jobs at 65.62 jobs per second with zero failures on one development host. [Raw benchmark results](benchmarks/README.md) · [Project report](PROJECT_REPORT.md)
 
 ```sh
 cd backend
@@ -137,6 +143,4 @@ Worker capacity snapshots are approximate and distributed execution has no globa
 
 ## Screenshots and study materials
 
-![Dispatch console with verified local jobs](docs/screenshots/overview.png)
-
-[Live application screenshots](docs/screenshots/) · [Engineering guide](docs/ENGINEERING_GUIDE.md) · [Resume and LaTeX entry](docs/RESUME.md) · [Progress](PROGRESS.md)
+[Application screenshots](docs/screenshots/) · [Engineering guide](docs/ENGINEERING_GUIDE.md) · [Resume and LaTeX entry](docs/RESUME.md) · [Progress](PROGRESS.md)

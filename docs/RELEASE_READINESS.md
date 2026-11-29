@@ -11,7 +11,7 @@ Spring Boot 4.1.3 resolves Spring Framework and Spring MVC 7.0.11. Spring identi
 | Unfiltered OSV Scanner on the resolved Maven CycloneDX SBOM | Zero known issues across 144 packages |
 | Unfiltered npm audit | Zero known vulnerabilities |
 | Container image advisories | Pending a Docker-capable environment for built images |
-| GitHub Actions | Pending publication and first observed workflow run |
+| GitHub Actions | Backend, frontend and Docker Compose jobs passed on the first public revision |
 
 The existing CI scan gates and thresholds remain in effect. The package scan results reflect advisory data available at verification time.
 
@@ -25,4 +25,4 @@ The existing CI scan gates and thresholds remain in effect. The package scan res
 
 ## Publication status
 
-Public repository creation and push are pending the owner’s approval of the historical Git email exposure and the verification limits above. Existing commits preserve their authorship and attribution. The intended repository is [Darshan-J-07/dispatch](https://github.com/Darshan-J-07/dispatch). The report will record the observed repository URL, published source revision and GitHub Actions run after approval and publication.
+The verified source was published at [Darshan-J-07/dispatch](https://github.com/Darshan-J-07/dispatch) on `main` at `633bb933b7758b6a5b7792c89887e5e37bbd3df5`. The original 15 commits retained their authorship and attribution. The hosted backend, frontend and Docker Compose jobs passed on that revision. [First public workflow run](https://github.com/Darshan-J-07/dispatch/actions/runs/46294916701)

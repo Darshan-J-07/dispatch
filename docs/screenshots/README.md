@@ -1,10 +1,11 @@
-# Live Dispatch screenshots
+# Dispatch screenshots
 
-Captured with Playwright against the running local API, PostgreSQL, Redis and Java workers. Timestamps, worker registrations, chart values, attempt histories and job states are actual fixture-run data. Set `DISPATCH_SCREENSHOTS` to an output directory and run the browser suite to capture another fixture run.
+Captured from the approved console against the running local API, PostgreSQL, Redis and Java workers. Timestamps, worker registrations, chart values, attempt histories and job states are actual fixture-run data. Set `DISPATCH_SCREENSHOTS` to an output directory and run the browser suite to capture another fixture run.
 
 | Screen | Image |
 | --- | --- |
-| Overview and live execution activity | [Overview](overview.png) |
+| Sign-in screen before credentials are entered | [Sign in](sign-in.png) |
+| Overview and live execution activity | [Dark overview](overview.png) · [Light overview](overview-light.png) |
 | Job submission | [Submission](job-submission.png) |
 | Running execution | [Running job](job-running.png) |
 | Successful execution and attempt history | [Job history](job-execution-history.png) |
