@@ -5,6 +5,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import org.slf4j.MDC;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,6 +23,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -29,6 +33,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
@@ -36,6 +41,8 @@ import static org.springframework.http.HttpMethod.GET;
 
 @Configuration(proxyBeanMethods = false)
 class ApiSecurity {
+    private static final long SESSION_LIFETIME_MS = 8L * 60 * 60 * 1000;
+
     @Bean
     @Profile("!api")
     SecurityFilterChain processingSecurity(HttpSecurity http) throws Exception {
@@ -50,11 +57,14 @@ class ApiSecurity {
     @Bean
     @Profile("api")
     SecurityFilterChain webSecurity(HttpSecurity http, StringRedisTemplate redis, JdbcTemplate db,
-                                    @Qualifier("corsConfigurationSource") CorsConfigurationSource cors, @Value("${WRITE_RATE_LIMIT:1200}") int writeLimit) throws Exception {
+                                    @Qualifier("corsConfigurationSource") CorsConfigurationSource cors,
+                                    @Value("${WRITE_RATE_LIMIT:1200}") int writeLimit,
+                                    @Value("${server.servlet.session.cookie.secure:true}") boolean secureCookies) throws Exception {
+        var csrf = new DispatchCsrfTokens(secureCookies);
         return http
                 .addFilterBefore(new RequestGuard(redis, writeLimit), CsrfFilter.class)
                 .cors(config -> config.configurationSource(cors))
-                .csrf(config -> config.csrfTokenRepository(new HttpSessionCsrfTokenRepository()))
+                .csrf(config -> config.csrfTokenRepository(csrf))
                 .authorizeHttpRequests(rules -> rules
                     .requestMatchers("/actuator/health/**", "/actuator/prometheus", "/api/v1/auth/csrf", "/api/v1/auth/login").permitAll()
                     .requestMatchers("/api/v1/workers/**").hasAnyRole("ADMIN", "DEVELOPER", "VIEWER")
@@ -90,6 +100,12 @@ class ApiSecurity {
     CorsConfigurationSource corsConfigurationSource(DispatchSettings settings) {
         var source = new UrlBasedCorsConfigurationSource();
         if (!settings.origin().isBlank()) {
+            URI origin = URI.create(settings.origin());
+            if (!("https".equals(origin.getScheme()) || "http".equals(origin.getScheme()))
+                    || origin.getHost() == null || origin.getRawUserInfo() != null || !origin.getRawPath().isEmpty()
+                    || origin.getRawQuery() != null || origin.getRawFragment() != null) {
+                throw new IllegalArgumentException("APP_ORIGIN must be one exact HTTP(S) origin");
+            }
             var cors = new CorsConfiguration();
             cors.setAllowedOrigins(List.of(settings.origin()));
             cors.setAllowCredentials(true);
@@ -120,6 +136,14 @@ class ApiSecurity {
         return registration;
     }
 
+    static boolean sessionExpired(HttpSession session) {
+        try {
+            return System.currentTimeMillis() - session.getCreationTime() >= SESSION_LIFETIME_MS;
+        } catch (IllegalStateException e) {
+            return true;
+        }
+    }
+
     static void problem(HttpServletResponse response, int status, String message) throws IOException {
         response.setStatus(status);
         response.setContentType("application/problem+json");
@@ -128,6 +152,44 @@ class ApiSecurity {
 
     private static void audit(JdbcTemplate db, String user, String action) {
         db.update("insert into audit_events(actor,action,correlation_id) values (?,?,?)", user, action, MDC.get("correlationId"));
+    }
+
+    private static final class DispatchCsrfTokens implements CsrfTokenRepository {
+        private final CookieCsrfTokenRepository anonymous = new CookieCsrfTokenRepository();
+        private final HttpSessionCsrfTokenRepository authenticated = new HttpSessionCsrfTokenRepository();
+
+        DispatchCsrfTokens(boolean secure) {
+            anonymous.setHeaderName("X-CSRF-TOKEN");
+            anonymous.setCookieName(secure ? "__Host-dispatch-csrf" : "dispatch-csrf");
+            anonymous.setCookieCustomizer(cookie -> cookie.path("/").httpOnly(true).secure(secure).sameSite("Strict"));
+        }
+
+        @Override
+        public CsrfToken generateToken(HttpServletRequest request) {
+            return forRequest().generateToken(request);
+        }
+
+        @Override
+        public CsrfToken loadToken(HttpServletRequest request) {
+            return forRequest().loadToken(request);
+        }
+
+        @Override
+        public void saveToken(CsrfToken token, HttpServletRequest request, HttpServletResponse response) {
+            if (token == null) {
+                anonymous.saveToken(null, request, response);
+                authenticated.saveToken(null, request, response);
+            } else {
+                forRequest().saveToken(token, request, response);
+            }
+        }
+
+        private CsrfTokenRepository forRequest() {
+            var auth = SecurityContextHolder.getContext().getAuthentication();
+            return auth != null && auth.isAuthenticated()
+                    && !(auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken)
+                    ? authenticated : anonymous;
+        }
     }
 
     private static final class RequestGuard extends OncePerRequestFilter {
@@ -150,8 +212,12 @@ class ApiSecurity {
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                 throws ServletException, IOException {
             var session = request.getSession(false);
-            if (session != null && System.currentTimeMillis() - session.getCreationTime() > 8L * 60 * 60 * 1000) {
-                session.invalidate();
+            if (session != null && sessionExpired(session)) {
+                try {
+                    session.invalidate();
+                } catch (IllegalStateException ignored) {
+                    // A concurrent logout may already have invalidated it.
+                }
                 problem(response, 401, "Session expired");
                 return;
             }
@@ -163,7 +229,7 @@ class ApiSecurity {
                     problem(response, 413, "Request body exceeds size limit");
                     return;
                 }
-                if (length < 0 && request.getHeader("Transfer-Encoding") != null) {
+                if (length < 0 && (request.getContentType() != null || request.getHeader("Transfer-Encoding") != null)) {
                     problem(response, 411, "Content-Length is required");
                     return;
                 }

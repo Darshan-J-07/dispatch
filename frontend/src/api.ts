@@ -29,15 +29,19 @@ export class ApiError extends Error {
 }
 
 type Options = { method?: 'POST' | 'PATCH'; body?: object | URLSearchParams; key?: string; signal?: AbortSignal }
-let csrf: { token: string; header: string } | undefined
+type CsrfToken = { token: string; header: string }
+let csrf: Promise<CsrfToken> | undefined
 export function clearCsrf() { csrf = undefined }
 
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
   const headers = new Headers({ Accept: 'application/json' })
   let body: BodyInit | undefined
   if (options.method) {
-    csrf ??= await api('/auth/csrf')
-    if (csrf) headers.set(csrf.header, csrf.token)
+    const token = await (csrf ??= api<CsrfToken>('/auth/csrf').catch(error => {
+      clearCsrf()
+      throw error
+    }))
+    headers.set(token.header, token.token)
     if (options.key) headers.set('Idempotency-Key', options.key)
     if (options.body instanceof URLSearchParams) body = options.body
     else if (options.body) {

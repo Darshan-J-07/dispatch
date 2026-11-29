@@ -23,6 +23,9 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 @Component
 class ApprovedHttpHandler implements JobHandler {
@@ -32,6 +35,7 @@ class ApprovedHttpHandler implements JobHandler {
 
     ApprovedHttpHandler(DispatchSettings settings, ObjectMapper json) {
         this.json = json;
+        deadlines.setRemoveOnCancelPolicy(true);
         Map<String, URI> approved = new HashMap<>();
         for (String item : settings.httpTargets().split(",")) {
             if (item.isBlank()) continue;
@@ -56,7 +60,7 @@ class ApprovedHttpHandler implements JobHandler {
                     @Override public InetAddress[] resolve(String host) throws UnknownHostException {
                         InetAddress[] addresses = Arrays.stream(super.resolve(host)).filter(ApprovedHttpHandler::publicAddress).toArray(InetAddress[]::new);
                         if (addresses.length == 0) {
-                            throw new UnknownHostException("Endpoint does not resolve exclusively to supported public addresses");
+                            throw new UnknownHostException("Endpoint does not resolve to a supported public address");
                         }
                         return addresses;
                     }
@@ -128,14 +132,14 @@ class ApprovedHttpHandler implements JobHandler {
         }
     }
 
-    private final java.util.concurrent.ScheduledExecutorService deadlines =
-            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("http-deadlines").factory());
+    private final ScheduledThreadPoolExecutor deadlines =
+            new ScheduledThreadPoolExecutor(1, Thread.ofPlatform().daemon().name("http-deadlines").factory());
 
     private final class Deadline implements AutoCloseable {
-        private final java.util.concurrent.Future<?> cancellation;
+        private final Future<?> cancellation;
 
         Deadline(HttpGet request) {
-            cancellation = deadlines.schedule(() -> request.cancel(), 5, java.util.concurrent.TimeUnit.SECONDS);
+            cancellation = deadlines.schedule(() -> request.cancel(), 5, TimeUnit.SECONDS);
         }
 
         @Override public void close() { cancellation.cancel(false); }
