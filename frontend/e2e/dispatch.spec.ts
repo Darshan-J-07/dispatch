@@ -142,6 +142,34 @@ test('creates, executes, pauses, and edits a recurring UTC schedule', async ({ p
   await expect(row.getByText('0 */15 * * * *', { exact: true })).toBeVisible()
 })
 
+test('reconnects an interrupted stream, shows empty and not-found states, and signs out', async ({ page }) => {
+  let streamConnections = 0
+  const faults: string[] = []
+  page.on('pageerror', error => faults.push(error.message))
+  await page.route('**/api/v1/events', request => {
+    streamConnections++
+    if (streamConnections === 1) {
+      return request.fulfill({ status: 200, headers: { 'Content-Type': 'text/event-stream' }, body: 'retry: 20\n\n' })
+    }
+    return request.continue()
+  })
+  await signIn(page, 'admin', password)
+  await expect.poll(() => streamConnections).toBeGreaterThanOrEqual(2)
+  await expect(page.getByRole('status').filter({ hasText: 'Live' })).toBeVisible()
+  await page.goto('/jobs?search=' + encodeURIComponent('empty-' + randomUUID()))
+  await expect(page.getByText('No jobs match this view.')).toBeVisible()
+  await page.goto('/jobs/' + randomUUID())
+  await expect(page.getByRole('alert')).toContainText('Job not found')
+  const oldSession = (await page.context().cookies()).find(cookie => cookie.name === 'JSESSIONID')
+  expect(oldSession).toBeDefined()
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible()
+  await page.context().addCookies([oldSession!])
+  const denied = await page.request.get('/api/v1/auth/me')
+  expect(denied.status()).toBe(401)
+  expect(faults).toEqual([])
+})
+
 test('viewer sees read-only navigation and the API rejects a mutation', async ({ page }) => {
   await signIn(page, 'viewer', viewer)
   await expect(page.getByRole('link', { name: 'Submit job' })).toHaveCount(0)

@@ -23,9 +23,11 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 import java.sql.DriverManager;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -38,7 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = {"management.server.port=-1", "dispatch.admin-password=fixture-admin-only",
         "dispatch.viewer-password=fixture-viewer-only", "dispatch.developer-password=fixture-developer-only",
-        "RETRY_BASE_MS=25", "RETRY_LIMIT_MS=100", "dispatch.redelivery-seconds=2"})
+        "RETRY_BASE_MS=25", "RETRY_LIMIT_MS=100", "dispatch.redelivery-seconds=2", "dispatch.origin=http://127.0.0.1:4711"})
 @ActiveProfiles("api")
 @AutoConfigureMockMvc
 class DispatchIT {
@@ -103,7 +105,7 @@ class DispatchIT {
 
     @BeforeEach void reset() {
         db.execute("truncate table jobs, workers, workflows, recurring_schedules, audit_events restart identity cascade");
-        redis.delete(List.of("dispatch:jobs:v1", "dispatch:rate:login:127.0.0.1", "dispatch:rate:write:127.0.0.1"));
+        redis.delete(List.of("dispatch:jobs:v1", "dispatch:rate:login:127.0.0.1", "dispatch:rate:write:127.0.0.1", "dispatch:rate:write:admin", "dispatch:rate:write:viewer", "dispatch:rate:write:developer"));
         worker = UUID.randomUUID();
         workers.heartbeat(worker, "fixture", 16, 16, "ACTIVE");
         delivery.ensureGroup();
@@ -286,10 +288,164 @@ class DispatchIT {
                 .andExpect(jsonPath("$.total").value(0)).andExpect(jsonPath("$.history.length()").value(30));
         mvc.perform(post("/api/v1/jobs/" + privateJob + "/cancel").with(csrf()).session(viewer)).andExpect(status().isForbidden());
         MockHttpSession developer = authenticate("developer", "fixture-developer-only");
+        UUID privateFlow = workflows.create("admin", new Dag.Spec("private flow", Dag.Policy.REQUIRE_SUCCESS,
+                List.of(new Dag.Node("root", spec("private node", 2, 1), List.of()))));
+        for (String suffix : List.of("/events", "/attempts")) {
+            mvc.perform(get("/api/v1/jobs/" + privateJob + suffix).session(developer)).andExpect(status().isNotFound());
+        }
+        mvc.perform(get("/api/v1/workflows/" + privateFlow).session(developer)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/workflows/" + privateFlow + "/cancel").with(csrf()).session(developer)).andExpect(status().isNotFound());
         mvc.perform(post("/api/v1/jobs/" + privateJob + "/cancel").with(csrf()).session(developer)).andExpect(status().isNotFound());
         MockHttpSession admin = authenticate("admin", "fixture-admin-only");
         mvc.perform(get("/api/v1/jobs/" + privateJob).session(admin)).andExpect(status().isOk());
         mvc.perform(post("/api/v1/jobs/" + privateJob + "/cancel").with(csrf()).session(admin)).andExpect(status().isNoContent());
+    }
+
+
+    @Test void wireCsrfDoesNotCreateAnonymousSessionsAndLoginRotatesSessionId() throws Exception {
+        var bootstrap = mvc.perform(get("/api/v1/auth/csrf")).andExpect(status().isOk()).andReturn();
+        assertThat(bootstrap.getRequest().getSession(false)).isNull();
+        var cookie = bootstrap.getResponse().getCookie("__Host-dispatch-csrf");
+        assertThat(cookie).isNotNull();
+        assertThat(cookie.isHttpOnly()).isTrue();
+        assertThat(cookie.getSecure()).isTrue();
+        var anonymousToken = json.readTree(bootstrap.getResponse().getContentAsString());
+        var previous = new MockHttpSession();
+        String previousId = previous.getId();
+        var login = mvc.perform(post("/api/v1/auth/login").session(previous).cookie(cookie)
+                .header("X-CSRF-TOKEN", anonymousToken.get("token").asText())
+                .param("username", "admin").param("password", "fixture-admin-only"))
+                .andExpect(status().isNoContent()).andReturn();
+        var authenticated = (MockHttpSession) login.getRequest().getSession(false);
+        assertThat(authenticated.getId()).isNotEqualTo(previousId);
+        var authenticatedCsrf = mvc.perform(get("/api/v1/auth/csrf").session(authenticated))
+                .andExpect(status().isOk()).andReturn();
+        assertThat(authenticatedCsrf.getResponse().getCookie("__Host-dispatch-csrf")).isNull();
+        String token = json.readTree(authenticatedCsrf.getResponse().getContentAsString()).get("token").asText();
+        mvc.perform(post("/api/v1/auth/logout").session(authenticated).cookie(cookie)
+                .header("X-CSRF-TOKEN", anonymousToken.get("token").asText())).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/auth/logout").session(authenticated).header("X-CSRF-TOKEN", token))
+                .andExpect(status().isNoContent());
+        assertThat(authenticated.isInvalid()).isTrue();
+    }
+
+    @Test void requestGuardRejectsOversizedWritesAndUntrustedCorsOrigins() throws Exception {
+        var admin = authenticate("admin", "fixture-admin-only");
+        mvc.perform(post("/api/v1/jobs").servletPath("/api/v1/jobs").session(admin).with(csrf())
+                .contentType("application/json").header("Content-Length", "262145")
+                .content(" ".repeat(262145))).andExpect(status().isPayloadTooLarge());
+        redis.opsForValue().set("dispatch:rate:write:admin", "1200", Duration.ofMinutes(1));
+        mvc.perform(post("/api/v1/jobs").servletPath("/api/v1/jobs").session(admin).with(csrf())
+                .contentType("application/json").content("{}")).andExpect(status().isTooManyRequests());
+        mvc.perform(options("/api/v1/jobs").header("Origin", "http://127.0.0.1:4711")
+                .header("Access-Control-Request-Method", "POST").header("Access-Control-Request-Headers", "X-CSRF-TOKEN"))
+                .andExpect(status().isOk()).andExpect(header().string("Access-Control-Allow-Origin", "http://127.0.0.1:4711"));
+        mvc.perform(options("/api/v1/jobs").header("Origin", "http://127.0.0.1:4712")
+                .header("Access-Control-Request-Method", "POST")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/events").accept("text/event-stream")).andExpect(status().isUnauthorized());
+    }
+
+    @Test void anAuthenticatedSessionCannotTakeOverAllLiveStreamSlots() throws Exception {
+        var viewer = authenticate("viewer", "fixture-viewer-only");
+        try {
+            for (int i = 0; i < 4; i++) {
+                mvc.perform(get("/api/v1/events").accept("text/event-stream").session(viewer))
+                        .andExpect(status().isOk()).andExpect(request().asyncStarted());
+            }
+            mvc.perform(get("/api/v1/events").accept("text/event-stream").session(viewer)).andExpect(status().isTooManyRequests());
+        } finally {
+            viewer.invalidate();
+        }
+    }
+
+    @Test void malformedAndStaleStreamRecordsDoNotAdvanceAValidRevision() {
+        UUID job = submit("transport", 2);
+        jobs.schedule();
+        redis.opsForStream().add("dispatch:jobs:v1", Map.of("job", job.toString(), "revision", "0"));
+        redis.opsForStream().add("dispatch:jobs:v1", Map.of("job", "invalid"));
+        delivery.publish(job, 2);
+        assertThat(outbox.publish()).isEqualTo(1);
+        var records = delivery.read(worker, 8);
+        assertThat(records.stream().filter(record -> record.job() == null)).hasSize(2);
+        assertThat(jobs.claim(job, 2, worker)).isNull();
+        assertThat(state(job)).isEqualTo("QUEUED");
+        var current = records.stream().filter(record -> record.revision() == 1).findFirst().orElseThrow();
+        assertThat(jobs.finish(jobs.claim(job, current.revision(), worker), success())).isTrue();
+        delivery.ack(current.streamId());
+        assertThat(db.queryForObject("select count(*) from job_attempts where job_id=?", Integer.class, job)).isEqualTo(1);
+    }
+
+    @Test void pruningIdleRedisConsumersPreservesPendingDeliveries() {
+        UUID empty = UUID.randomUUID();
+        UUID pending = UUID.randomUUID();
+        var createConsumer = new org.springframework.data.redis.core.script.DefaultRedisScript<>(
+                "return redis.call('XGROUP','CREATECONSUMER',KEYS[1],ARGV[1],ARGV[2])", Long.class);
+        assertThat(redis.execute(createConsumer, List.of("dispatch:jobs:v1"), "dispatch-workers", empty.toString())).isEqualTo(1L);
+        UUID job = submit("pending", 2);
+        jobs.schedule();
+        outbox.publish();
+        var message = delivery.read(pending, 1).getFirst();
+        assertThat(delivery.pruneConsumers(Duration.ZERO)).isEqualTo(1);
+        assertThat(redis.opsForStream().pending("dispatch:jobs:v1", "dispatch-workers").getTotalPendingMessages()).isEqualTo(1);
+        delivery.ack(message.streamId());
+        assertThat(delivery.pruneConsumers(Duration.ZERO)).isEqualTo(1);
+    }
+
+    @Test void renewalPreservesDeadlineAndLateHeartbeatsCannotReviveStoppedWorker() {
+        UUID job = submit("renew", 2);
+        jobs.schedule();
+        var lease = jobs.claim(job, 1, worker);
+        db.update("update jobs set lease_until=now()+interval '2 seconds' where id=?", job);
+        assertThat(jobs.renew(lease)).isTrue();
+        assertThat(db.queryForObject("select lease_until > now()+interval '10 seconds' from jobs where id=?", Boolean.class, job)).isTrue();
+        db.update("update jobs set deadline=now()-interval '1 second' where id=?", job);
+        assertThat(jobs.renew(lease)).isFalse();
+        workers.heartbeat(worker, "fixture", 16, 0, "DRAINING");
+        workers.heartbeat(worker, "fixture", 16, 16, "ACTIVE");
+        assertThat(db.queryForObject("select status from workers where id=?", String.class, worker)).isEqualTo("DRAINING");
+        workers.heartbeat(worker, "fixture", 16, 0, "OFFLINE");
+        workers.heartbeat(worker, "fixture", 16, 0, "DRAINING");
+        assertThat(db.queryForObject("select status from workers where id=?", String.class, worker)).isEqualTo("OFFLINE");
+    }
+
+    @Test void missedOccurrencesCoalesceAndManualRetryCannotOverlapActiveOccurrence() {
+        UUID schedule = workflows.createSchedule("admin", new WorkflowStore.ScheduleSpec("minutes", "0 * * * * *", spec("recurring", 2, 1)));
+        db.update("update recurring_schedules set next_at=now()-interval '5 minutes' where id=?", schedule);
+        workflows.occurrences();
+        assertThat(db.queryForObject("select next_at > now() from recurring_schedules where id=?", Boolean.class, schedule)).isTrue();
+        UUID first = db.queryForObject("select id from jobs where schedule_id=?", UUID.class, schedule);
+        jobs.schedule();
+        assertThat(jobs.finish(jobs.claim(first, 1, worker), JobStore.Outcome.failure("fixture", true))).isTrue();
+        assertThat(state(first)).isEqualTo("DEAD_LETTERED");
+        db.update("update recurring_schedules set next_at=now()-interval '1 minute' where id=?", schedule);
+        workflows.occurrences();
+        UUID second = db.queryForObject("select id from jobs where schedule_id=? and state='SCHEDULED'", UUID.class, schedule);
+        db.update("update recurring_schedules set next_at=now()-interval '30 seconds' where id=?", schedule);
+        workflows.occurrences();
+        assertThat(db.queryForObject("select count(*) from jobs where schedule_id=?", Integer.class, schedule)).isEqualTo(2);
+        assertThatThrownBy(() -> jobs.retry(first, "admin", true, true)).hasMessageContaining("Another occurrence");
+        assertThat(state(first)).isEqualTo("DEAD_LETTERED");
+        jobs.cancel(second, "admin", true);
+        jobs.retry(first, "admin", true, true);
+        assertThat(state(first)).isEqualTo("SCHEDULED");
+    }
+
+    @Test void cancellingWorkflowFencesRunningParentAndKeepsChildrenTerminal() throws Exception {
+        UUID workflow = workflows.create("admin", new Dag.Spec("cancel", Dag.Policy.ALL_TERMINAL, List.of(
+                new Dag.Node("parent", spec("parent", 2, 2), List.of()),
+                new Dag.Node("child", spec("child", 2, 1), List.of("parent")))));
+        UUID parent = node(workflow, "parent");
+        UUID child = node(workflow, "child");
+        assertThat(jobs.schedule()).isEqualTo(1);
+        var lease = jobs.claim(parent, 1, worker);
+        workflows.cancel(workflow, "admin", true);
+        assertThat(jobs.finish(lease, success())).isFalse();
+        workflows.advance();
+        assertThat(jobs.schedule()).isZero();
+        assertThat(state(parent)).isEqualTo("CANCELLED");
+        assertThat(state(child)).isEqualTo("CANCELLED");
+        assertThatThrownBy(() -> jobs.retry(child, "admin", true, false)).hasMessageContaining("Workflow jobs");
+        assertThat(db.queryForObject("select state from workflows where id=?", String.class, workflow)).isEqualTo("CANCELLED");
     }
 
     private MockHttpSession authenticate(String user, String password) throws Exception {

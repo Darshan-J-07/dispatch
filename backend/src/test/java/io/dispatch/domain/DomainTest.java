@@ -49,6 +49,7 @@ class DomainTest {
     }
 
     @Test void rejectsMalformedDependencyStructures() {
+        assertThatThrownBy(() -> Dag.topologicalOrder(List.of())).hasMessageContaining("1–100 nodes");
         assertThatThrownBy(() -> Dag.topologicalOrder(List.of(node("a", "b"), node("b", "a")))).hasMessageContaining("cycle");
         assertThatThrownBy(() -> Dag.topologicalOrder(List.of(node("a", "a")))).hasMessageContaining("itself");
         assertThatThrownBy(() -> Dag.topologicalOrder(List.of(node("a"), node("a")))).hasMessageContaining("Duplicate node");
