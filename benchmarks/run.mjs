@@ -26,8 +26,6 @@ if (workers.length !== expectedWorkers) throw new Error(`Expected ${expectedWork
 const metricUrls = (process.env.DISPATCH_METRICS_URLS ?? '').split(',').filter(Boolean).map(localUrl)
 const samples = []
 const raw = []
-const started = Date.now()
-const deadline = started + limitSeconds * 1000
 let lastSample = 0
 async function sample() {
   if (!metricUrls.length || Date.now() - lastSample < 2000) return
@@ -44,6 +42,8 @@ async function sample() {
   samples.push({ timestamp: new Date().toISOString(), readings })
 }
 await sample()
+const started = Date.now()
+const deadline = started + limitSeconds * 1000
 let index = 0
 const outcomes = await Promise.allSettled(Array.from({ length: submissionConcurrency }, async () => {
   while (index < number && Date.now() < deadline) {
@@ -53,20 +53,25 @@ const outcomes = await Promise.allSettled(Array.from({ length: submissionConcurr
       const response = await request('/jobs', { method: 'POST', key: prefix + id, body: {
         name: prefix + String(id).padStart(5, '0'), handler: 'demo', payload: { delayMs: workloadDelay }, maxAttempts: 1,
       } })
-      raw.push({ id: response.job.id, submittedAt })
+      raw.push({ id: response.job.id, submittedAt, acceptedAt: Date.now(), createdAt: response.job.createdAt })
     } catch (error) { raw.push({ number: id, submittedAt, error: error.message }) }
   }
 }))
 if (outcomes.some(outcome => outcome.status === 'rejected')) throw new Error('Benchmark submission pool failed')
+const submissionEndedAt = Date.now()
+const accepted = raw.filter(item => item.id)
+const acceptedIds = new Set(accepted.map(item => item.id))
+if (acceptedIds.size !== accepted.length) throw new Error('Benchmark received duplicate job IDs')
 const complete = new Map()
+let pollRequests = 0
 async function collect() {
   for (let page = 0; Date.now() < deadline; page++) {
+    pollRequests++
     const found = await request(`/jobs?size=100&search=${prefix}&page=${page}`)
-    for (const job of found.items) if (terminal.has(job.state)) complete.set(job.id, job)
+    for (const job of found.items) if (acceptedIds.has(job.id) && terminal.has(job.state)) complete.set(job.id, job)
     if (!found.hasMore) break
   }
 }
-const accepted = raw.filter(item => item.id)
 if (accepted.length) await until(async () => { await collect(); await sample(); return complete.size }, n => n === accepted.length,
   Math.max(1, deadline - Date.now()), 500).catch(() => {})
 if (Date.now() < deadline) await delay(20)
@@ -75,6 +80,8 @@ for (const item of accepted) {
   const job = complete.get(item.id)
   if (!job) continue
   item.state = job.state
+  item.queuedAt = job.queuedAt
+  item.startedAt = job.startedAt
   item.finishedAt = job.finishedAt
   item.latencyMs = Date.parse(job.finishedAt) - item.submittedAt
   item.queueWaitMs = job.startedAt && job.queuedAt ? Date.parse(job.startedAt) - Date.parse(job.queuedAt) : null
@@ -88,6 +95,7 @@ const elapsed = Math.max(1, actualEnd - started)
 const summary = {
   recordedAt: new Date().toISOString(), requested: number, accepted: accepted.length, terminal: finished.length,
   failed: finished.filter(item => item.state !== 'SUCCEEDED').length, submissionErrors: raw.filter(item => item.error).length,
+  startedAt: started, submissionEndedAt, finishedAt: actualEnd, pollRequests,
   elapsedMs: elapsed, jobsPerSecond: Number((1000 * finished.length / elapsed).toFixed(2)),
   p50Ms: percentile(latency, 0.50), p95Ms: percentile(latency, 0.95), p99Ms: percentile(latency, 0.99),
   queueWaitP95Ms: percentile(samplesFor('queueWaitMs'), 0.95),
