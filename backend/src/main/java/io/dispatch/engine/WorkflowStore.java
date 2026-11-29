@@ -1,7 +1,7 @@
 package io.dispatch.engine;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import io.dispatch.domain.CronSchedule;
 import io.dispatch.domain.Dag;
 import io.dispatch.domain.DomainError;
@@ -178,7 +178,7 @@ public class WorkflowStore {
     private JobSpec deserialize(String value) {
         try {
             return json.readValue(value, JobSpec.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Stored schedule template could not be read", e);
         }
     }

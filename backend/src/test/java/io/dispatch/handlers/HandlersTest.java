@@ -1,6 +1,6 @@
 package io.dispatch.handlers;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import java.net.InetAddress;
 import java.util.UUID;

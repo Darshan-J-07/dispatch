@@ -1,8 +1,8 @@
 package io.dispatch.api;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.dispatch.DispatchSettings;
 import io.dispatch.domain.DomainError;
 import io.dispatch.domain.JobState;
@@ -249,7 +249,7 @@ class ReadModel {
     private JsonNode parse(String value) throws SQLException {
         try {
             return value == null ? null : json.readTree(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new SQLException("Invalid stored JSON", e);
         }
     }

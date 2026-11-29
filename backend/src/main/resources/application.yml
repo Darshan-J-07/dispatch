@@ -20,6 +20,7 @@ spring:
       timeout: 2s
       connect-timeout: 2s
   jackson:
+    use-jackson2-defaults: true
     deserialization:
       fail-on-trailing-tokens: true
   task:

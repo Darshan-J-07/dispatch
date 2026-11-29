@@ -1,7 +1,7 @@
 package io.dispatch.handlers;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.dispatch.domain.DomainError;
 import io.dispatch.domain.JobSpec;
 import org.springframework.stereotype.Component;

@@ -1,7 +1,7 @@
 package io.dispatch.api;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.dispatch.domain.Dag;
 import io.dispatch.domain.DomainError;
 import io.dispatch.domain.JobSpec;
@@ -163,7 +163,7 @@ class DispatchApi {
     private JsonNode canonical(JsonNode input) {
         if (input.isObject()) {
             var sorted = new TreeMap<String, JsonNode>();
-            input.fields().forEachRemaining(item -> sorted.put(item.getKey(), canonical(item.getValue())));
+            input.properties().forEach(item -> sorted.put(item.getKey(), canonical(item.getValue())));
             return json.createObjectNode().setAll(sorted);
         }
         if (input.isArray()) {

@@ -1,6 +1,6 @@
 package io.dispatch.handlers;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.dispatch.domain.DomainError;
 import io.dispatch.domain.JobSpec;
 import org.junit.jupiter.api.Test;

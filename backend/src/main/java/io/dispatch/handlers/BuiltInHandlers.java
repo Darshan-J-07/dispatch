@@ -1,8 +1,8 @@
 package io.dispatch.handlers;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.springframework.context.annotation.Bean;
@@ -39,12 +39,12 @@ class BuiltInHandlers {
         return handler("json-transform", input -> {
             if (!input.path("data").isObject()) reject("data must be an object");
             if (!input.path("rename").isObject()) reject("rename must be an object");
-            input.path("rename").elements().forEachRemaining(value -> {
+            input.path("rename").values().forEach(value -> {
                 if (!value.isTextual() || value.asText().isBlank() || value.asText().length() > 120) reject("Invalid destination field");
             });
         }, (input, context) -> {
             ObjectNode result = json.createObjectNode();
-            var fields = input.path("data").fields();
+            var fields = input.path("data").properties().iterator();
             while (fields.hasNext()) {
                 var field = fields.next();
                 String key = input.path("rename").path(field.getKey()).asText(field.getKey());

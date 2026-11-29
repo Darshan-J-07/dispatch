@@ -1,6 +1,6 @@
 package io.dispatch.engine;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.dispatch.domain.Dag;
 import io.dispatch.domain.DomainError;
 import io.dispatch.domain.JobSpec;
@@ -8,7 +8,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -19,7 +19,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 import java.sql.DriverManager;
@@ -44,7 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("api")
 @AutoConfigureMockMvc
 class DispatchIT {
-    private static PostgreSQLContainer<?> postgres;
+    private static PostgreSQLContainer postgres;
     private static GenericContainer<?> redisContainer;
     private static String nativeSchema;
 
@@ -52,7 +52,7 @@ class DispatchIT {
     static void infrastructure(DynamicPropertyRegistry properties) throws Exception {
         String external = System.getenv("DISPATCH_IT_JDBC");
         if (external == null || external.isBlank()) {
-            postgres = new PostgreSQLContainer<>("postgres:17.12-alpine");
+            postgres = new PostgreSQLContainer("postgres:17.12-alpine");
             redisContainer = new GenericContainer<>(DockerImageName.parse("redis:8.2.10-alpine")).withExposedPorts(6379);
             org.testcontainers.lifecycle.Startables.deepStart(postgres, redisContainer).join();
             properties.add("spring.datasource.url", postgres::getJdbcUrl);
@@ -109,6 +109,36 @@ class DispatchIT {
         worker = UUID.randomUUID();
         workers.heartbeat(worker, "fixture", 16, 16, "ACTIVE");
         delivery.ensureGroup();
+    }
+
+    @Test void replaysAnIdempotencyHashWrittenBeforeTheSpringUpgrade() throws Exception {
+        var legacy = new JobSpec("Release compatibility fixture", "demo",
+                json.readTree("{\"delayMs\":500,\"labels\":[\"example\",null]}"), 2,
+                Instant.parse("2030-01-01T12:30:00.123Z"), null, 30000, 2);
+        String key = "release-compatibility-fixture-v1";
+        String legacyHash = "20410f5b4e5b055247feb1d75def12d8a68784125e076ad06135535431e6e2f6";
+        UUID original = jobs.submit("admin", legacy, key, legacyHash).id();
+        var admin = authenticate("admin", "fixture-admin-only");
+
+        mvc.perform(post("/api/v1/jobs").session(admin).with(csrf())
+                        .header("Idempotency-Key", key).contentType("application/json").content("""
+                            {"name":"Release compatibility fixture","handler":"demo","priority":2,
+                             "runAt":"2030-01-01T12:30:00.123Z","maxAttempts":2,
+                             "payload":{"labels":["example",null],"delayMs":500}}
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Idempotency-Replayed", "true"))
+                .andExpect(jsonPath("$.job.id").value(original.toString()))
+                .andExpect(jsonPath("$.job.runAt").value("2030-01-01T12:30:00.123Z"));
+    }
+
+    @Test void authenticatedOpenApiListsJobOperations() throws Exception {
+        var admin = authenticate("admin", "fixture-admin-only");
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/v3/api-docs").session(admin).accept("application/json"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/v1/jobs'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/jobs'].post").exists());
     }
 
     @Test void concurrentIdempotentSubmissionsUseOneDurableId() throws Exception {
@@ -313,6 +343,11 @@ class DispatchIT {
         var previous = new MockHttpSession();
         String previousId = previous.getId();
         var login = mvc.perform(post("/api/v1/auth/login").session(previous).cookie(cookie)
+                .with(request -> {
+                    request.setRequestedSessionId(previousId);
+                    request.setRequestedSessionIdFromCookie(true);
+                    return request;
+                })
                 .header("X-CSRF-TOKEN", anonymousToken.get("token").asText())
                 .param("username", "admin").param("password", "fixture-admin-only"))
                 .andExpect(status().isNoContent()).andReturn();
