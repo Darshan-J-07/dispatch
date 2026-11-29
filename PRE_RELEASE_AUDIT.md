@@ -2,16 +2,16 @@
 
 This audit records the Spring Boot 3.5 baseline. See the [release readiness record](docs/RELEASE_READINESS.md) for the subsequent Spring upgrade and current publication status.
 
-**Release verdict · READY WITH DOCUMENTED LIMITATIONS**
+**Historical audit result · READY WITH DOCUMENTED LIMITATIONS**
 
-The audited source is suitable for a GitHub source release after the owner approves publication and reviews the author-email exposure. Native verification passed. A hosted deployment still needs a patched Spring release line and an observed Docker and CI run.
+At the time of this Boot 3.5 baseline audit, native verification passed, while a patched Spring release line and hosted Docker/CI evidence remained outstanding. The later upgrade and publication status are recorded in the [release readiness record](docs/RELEASE_READINESS.md).
 
 ## 1. Files and components inspected
 
 - [JobStore](backend/src/main/java/io/dispatch/engine/JobStore.java), [WorkerEngine](backend/src/main/java/io/dispatch/engine/WorkerEngine.java), [WorkerStore](backend/src/main/java/io/dispatch/engine/WorkerStore.java), [OutboxPublisher](backend/src/main/java/io/dispatch/engine/OutboxPublisher.java), [RedisDelivery](backend/src/main/java/io/dispatch/engine/RedisDelivery.java), [WorkflowStore](backend/src/main/java/io/dispatch/engine/WorkflowStore.java), and both scheduling loops.
 - [RetryPolicy](backend/src/main/java/io/dispatch/domain/RetryPolicy.java), [Dag](backend/src/main/java/io/dispatch/domain/Dag.java), [HandlerRegistry](backend/src/main/java/io/dispatch/handlers/HandlerRegistry.java), [initial schema](backend/src/main/resources/db/migration/V1__dispatch.sql), and [lookup indexes](backend/src/main/resources/db/migration/V2__job_lookup.sql).
 - Spring Security, account bootstrap, controllers, ownership queries, SSE, the HTTPS handler, the React console and its browser tests.
-- Dockerfiles, Nginx, Compose, environment samples, GitHub Actions, build manifests, Git history, evidence files, and the README, project report, engineering guide, and resume.
+- Dockerfiles, Nginx, Compose, environment samples, GitHub Actions, build manifests, Git history, evidence files, and the README, project report, engineering guide, and architecture documentation.
 
 ## 2. Bugs discovered
 
@@ -61,7 +61,7 @@ Ownership, anonymous access, Viewer mutations, login rotation, old-CSRF rejectio
 
 Gitleaks scanned the complete local history with redaction enabled and reported no leaks. A separate history scan found no tracked local absolute Windows or home paths, private-key markers, or credential-style bearer headers. The tracked inventory and ignore rules exclude runtime logs, dumps, PID files, environment files, and build output. Benchmark IDs and payloads are synthetic. Eleven PNGs were checked for embedded text and EXIF chunks, and the submission and worker screenshots were inspected for credential and workstation details. No sensitive contents were found in those checks.
 
-The history uses a regular Git author or committer email. A public push would expose the existing metadata. Review that privacy choice before publication. History was preserved, and the earlier loopback API and workers that used shared test credentials were stopped before the isolated audited stack started.
+The history uses a regular Git author or committer email. Repository history and its original commit attribution were preserved. The earlier loopback API and workers that used shared test credentials were stopped before the isolated audited stack started.
 
 ## 7. Complete automated test results
 
@@ -118,11 +118,11 @@ The Compose CLI normalized the final file successfully. Both Dockerfiles and all
 
 ## 12. GitHub Actions readiness
 
-Push, pull request, and manual triggers use read-only repository permissions. The pipeline verifies Maven and Testcontainers, resolved dependencies, locked npm dependencies, frontend lint/types/tests/build, image builds and Compose readiness, and Chromium with its system dependencies. CI generates disposable masked credentials and tears down test volumes. Hosted execution awaits publication. The Maven vulnerability step will report the two retained package-level findings as a nonzero scan result.
+Push, pull request, and manual triggers use read-only repository permissions. The pipeline verifies Maven and Testcontainers, resolved dependencies, locked npm dependencies, frontend lint/types/tests/build, image builds and Compose readiness, and Chromium with its system dependencies. CI generates disposable masked credentials and tears down test volumes. This describes the CI workflow at the time of the audit; the later hosted runs and dependency scan are recorded in the [release readiness record](docs/RELEASE_READINESS.md).
 
-## 13. Documentation and resume verification
+## 13. Documentation verification
 
-README startup and usage, architecture diagrams, baseline and audit measurements, image references, ADRs, and the engineering guide were compared with the source and evidence. The four-bullet resume section uses local, defensible results. Before using those claims, trace queue admission and commit ordering, duplicate delivery and fencing, recurrence and fan-in, worker cancellation, and the limits of the synthetic benchmark. Preserve the AI-assisted attribution and describe your personal work accurately. [Resume and LaTeX](docs/RESUME.md) · [Engineering guide](docs/ENGINEERING_GUIDE.md)
+README startup and usage, architecture diagrams, baseline and audit measurements, image references, ADRs, and the engineering guide were compared with the source and evidence. [Engineering guide](docs/ENGINEERING_GUIDE.md)
 
 ## 14. Final audited source SHA
 
@@ -136,8 +136,8 @@ The report is committed after the verified source revision. The handoff identifi
 - Delivery is at least once. External side effects need destination-side idempotency. Cancellation is cooperative.
 - Rate budgets can reset when Redis loses data. The reverse proxy currently shares its source-address login budget across clients and should be paired with trusted ingress controls for hosting.
 - Aggregate chart queries and scheduled job history can grow with sustained workloads. The single-node PostgreSQL/Redis deployment is not a high-availability design.
-- The retained Maven 6.2 advisories need a supported framework upgrade for a clean dependency gate.
+- The Boot 3.5 baseline retained two Maven advisories; the later framework upgrade and clean package scans are recorded in the [release readiness record](docs/RELEASE_READINESS.md).
 
-## 16. Recommended publication decision
+## 16. Historical publication recommendation
 
-Approve source publication only after acknowledging the existing Git author-email exposure, the two retained advisory reports, and the unverified Docker and hosted CI paths. Keep the Maven scan active. Require a compatible Spring upgrade and actual container and CI verification before making a hosted-readiness claim.
+At the time of this audit, publication was recommended only with awareness of the existing Git author-email metadata, two package-level advisory reports, and unverified Docker and hosted CI paths. The subsequent framework upgrade and hosted verification are recorded in the [release readiness record](docs/RELEASE_READINESS.md).

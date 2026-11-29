@@ -21,7 +21,7 @@ The existing CI scan gates and thresholds remain in effect. The package scan res
 - Frontend lint, type-check, four Vitest tests and the Vite production build passed. All eight Playwright checks passed in Chromium against the compiled console, the upgraded API and two live workers.
 - A job written by the Boot 3.5 build replayed through the upgraded API with its original job ID and millisecond-precision UTC timestamp. This used the original PostgreSQL row and a reordered equivalent request.
 - Repository-relative Markdown links resolved, seven Mermaid diagrams parsed and eleven indexed screenshots were reviewed. The native console, authenticated OpenAPI JSON and Swagger UI returned HTTP 200. Compose parsed both the default and monitoring configurations. The Docker daemon was unavailable for image builds, the Testcontainers path and the Compose browser run.
-- The nine historical benchmark files contain 16,600 successful jobs in total. The eight-worker run contains 10,000 unique successful job records at 65.62 jobs per second on one development host using a synthetic 20 ms workload. The throughput is from the original baseline. [Raw benchmark results](../benchmarks/README.md) · [Resume entry](RESUME.md)
+- The nine historical benchmark files contain 16,600 successful jobs in total. The eight-worker run contains 10,000 unique successful job records at 65.62 jobs per second on one development host using a synthetic 20 ms workload. The throughput is from the original baseline. [Raw benchmark results](../benchmarks/README.md)
 
 ## Publication status
 
