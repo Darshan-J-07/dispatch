@@ -91,7 +91,7 @@ sequenceDiagram
     B->>P: Commit result with fence 2
 ```
 
-Each attempt carries an increasing fence independent of the retry-budget counter. Its owner, fence, lease and deadline must still match when completion is checked under a row lock. Recovery handles expired leases and hard deadlines, marks the attempt outcome, and schedules a bounded retry or records a terminal outcome. Shutdown stops new reads, drains for up to eight seconds, and interrupts remaining threads. A lost process is recovered by lease timeout. Cancellation commits the terminal state immediately and cooperatively interrupts execution after the next worker check. Handler code that ignores interrupts may keep its thread until it returns, and fencing still rejects its result.
+Each attempt carries an increasing fence independent of the retry-budget counter. Its owner, fence, lease and deadline must still match when completion is checked under a row lock. Recovery handles expired leases and database-enforced deadlines, marks the attempt outcome, and schedules a bounded retry or records a terminal outcome. Shutdown stops new reads, drains for up to eight seconds, and interrupts remaining threads. It waits at most two more seconds for interrupted tasks. The Docker worker gives the process a 40-second termination window. A lost process is recovered by lease timeout. Cancellation commits the terminal state immediately and cooperatively interrupts execution after the next worker check. Handler code that ignores interrupts may keep its thread until it returns, and fencing still rejects its result.
 
 ## Outbox and acknowledgement
 
@@ -112,7 +112,7 @@ flowchart TD
     J --> E
 ```
 
-Redis acts as a transport cache. A stream record carries the job primary key and the queued revision. The delivery loop locks pending outbox rows and publishes at least once. Failure after XADD and before committing the marker can create duplicate records. A result commit followed by a lost acknowledgement leaves a pending delivery. On replay the terminal database state prevents a new attempt. Workers reclaim older pending records and PostgreSQL redrives a queue revision if the stream loses data. A bounded stream can trim old records, so queued-state redrive remains necessary. Work already executed externally may repeat after a crash before result persistence. The pure built-in handlers only commit effects to Dispatch's fenced result row. An external destination would need its own stable operation key and atomic deduplication for stronger effects guarantees.
+Redis acts as a transport cache. A stream record carries the job primary key and the queued revision. The delivery loop locks pending outbox rows and publishes at least once. Failure after XADD and before committing the marker can create duplicate records. A result commit followed by a lost acknowledgement leaves a pending delivery. On replay the terminal database state prevents a new attempt. Workers reclaim older pending records and PostgreSQL redrives a queue revision if the stream loses data. Recovery removes idle Redis consumers only when their pending count is zero. A bounded stream can trim old records, so queued-state redrive remains necessary. Work already executed externally may repeat after a crash before result persistence. Pure handlers only commit to Dispatch's fenced result row. The approved HTTPS GET may be repeated after an ambiguous failure. An external destination would need its own stable operation key and atomic deduplication for stronger effects guarantees.
 
 ## Workflow dependencies and recurring jobs
 
@@ -126,7 +126,7 @@ flowchart LR
 
 The normalized graph uses workflow node keys and directed prerequisite edges. Kahn's algorithm builds child adjacency lists and in-degrees, then drains a queue of zero in-degree nodes. A short output signals a cycle. This takes `O(V + E)` time and `O(V + E)` memory. Transactional reconciliation locks workflow rows, releases nodes only after all parents are terminal, and cancels eligible skipped nodes under the require-success policy. All-terminal mode proceeds after unsuccessful prerequisites, yet a workflow with an unsuccessful node still finishes failed. Dependent jobs use their own payload templates. Outputs do not implicitly flow between nodes.
 
-Recurring schedules use Spring's six-field cron syntax in UTC. A scheduler locks due rows, inserts the occurrence and advances the cursor in one transaction. The database enforces uniqueness on schedule ID and due timestamp. When a schedule falls behind, the engine emits at most one overdue occurrence and skips ticks while an older occurrence remains active. Pausing stops future occurrences while existing jobs keep their lifecycle.
+Recurring schedules use Spring's six-field cron syntax in UTC. Manual retry of a recurring job locks the schedule first and requires all other occurrences to be terminal. A scheduler locks due rows, inserts the occurrence and advances the cursor in one transaction. The database enforces uniqueness on schedule ID and due timestamp. When a schedule falls behind, the engine emits at most one overdue occurrence and skips ticks while an older occurrence remains active. Pausing stops future occurrences while existing jobs keep their lifecycle.
 
 ## Database access paths
 

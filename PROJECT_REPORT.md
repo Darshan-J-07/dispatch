@@ -1,5 +1,7 @@
 # Dispatch project report
 
+This report records the initial implementation and measurement baseline. The [pre-release audit](PRE_RELEASE_AUDIT.md) records subsequent fixes, independent verification, and the publication verdict.
+
 ## 1. Executive summary
 
 Dispatch is a runnable distributed job execution system with PostgreSQL state, Redis Streams, independent Java worker processes and an authenticated React console. The verification uses real local services and recorded workload results.

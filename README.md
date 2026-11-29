@@ -45,7 +45,7 @@ docker compose ps
 
 Sign in as `admin` using the password you supplied. PostgreSQL, Redis and Actuator stay on the private Compose network. The frontend listens on loopback. [Dispatch console](http://127.0.0.1:8080/)
 
-Set a separate `GRAFANA_PASSWORD` and run `docker compose --profile monitoring up -d` for Prometheus and the provisioned dashboard. Grafana uses username `admin`. Use `docker compose down` to stop the stack while retaining its data. [Grafana](http://127.0.0.1:3000/)
+Set a separate `GRAFANA_PASSWORD` and run `docker compose --profile monitoring up -d` for Prometheus and the provisioned dashboard. Grafana uses username `admin`. Use `docker compose down` to stop the stack while retaining its data. Bootstrap credentials create new accounts. Changing an environment value leaves the password for an existing account in the retained database unchanged. [Grafana](http://127.0.0.1:3000/)
 
 ### Windows without Docker
 
@@ -101,6 +101,8 @@ Submit a workflow to `POST /api/v1/workflows`.
 
 ## Verification and demo
 
+See the [pre-release audit](PRE_RELEASE_AUDIT.md) for the latest verification, current release verdict, and review of the original benchmark. The figures below describe the initial baseline.
+
 The native verification passed 24 Java unit tests, 10 real-service integrations, 4 frontend unit tests and 7 browser tests against the compiled frontend. A forced worker exit recovered on a different worker. The eight-worker run completed all 10,000 synthetic jobs at 65.62 jobs per second with zero failures. [Final project report](PROJECT_REPORT.md)
 
 ```sh
@@ -129,7 +131,7 @@ The demo launches two Compose workers, exercises a crash, and shows actual retri
 
 ## Security and limitations
 
-BCrypt-backed sessions expire after 30 minutes idle and after eight hours overall. Spring Security applies CSRF checks, roles and ownership. Roles cover Administrator, Developer and Viewer. The HTTP handler accepts only an admin-configured alias, bounds network access, blocks redirects and returns response metadata and a checksum. A deployment beyond loopback needs TLS, external secret management and appropriate network egress controls.
+BCrypt-backed sessions have a 30-minute idle limit and an eight-hour absolute limit. Spring Security applies roles, ownership, and session-bound CSRF after login. The pre-login CSRF cookie avoids allocating HTTP sessions for anonymous token requests. Live streams are limited to four per session and close on the next send after session invalidation. Roles cover Administrator, Developer and Viewer. The HTTP handler accepts only an admin-configured alias, bounds network access, blocks redirects and returns response metadata and a checksum. A deployment beyond loopback needs TLS, external secret management and appropriate network egress controls.
 
 Worker capacity snapshots are approximate and distributed execution has no global start or completion order. Workflow payloads remain independent. Metrics use SQL aggregates and retained job history. Long-lived deployment would benefit from rollups, cursor pagination, shared API sessions and explicit retention for job history. [Architecture decisions](docs/adr/)
 

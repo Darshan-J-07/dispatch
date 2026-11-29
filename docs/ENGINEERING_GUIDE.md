@@ -62,7 +62,7 @@ Docker images package the backend JAR and compiled frontend. Compose gives servi
 6. **Why keep DTOs separate from persistence?** The API decides what fields a client can see and accept. Persistence classes and schema details can evolve with fewer API changes.
 7. **How are permission checks layered?** Spring Security restricts writes to Administrator and Developer roles. Stores and read queries also compare ownership for every job and workflow.
 8. **How are passwords protected?** Bootstrap secrets come from the environment. PostgreSQL stores BCrypt hashes and role mappings. Spring rotates the session ID on successful login.
-9. **What does CSRF protect here?** Browsers automatically send session cookies. A separate per-session token forces a cross-site write attempt to demonstrate access to the legitimate session response.
+9. **What does CSRF protect here?** Browsers automatically send session cookies. Login uses a host-only CSRF cookie and a corresponding token. Authenticated mutations require the token from that session, and successful login rotates the session ID.
 10. **What does the rate limiter count?** It increments a Redis key with a shared expiration. Login attempts use a remote-address bucket and authenticated writes use an account bucket. Restarting Redis can reset counters.
 11. **Why use PostgreSQL as the source of truth?** Transactions and constraints serialize changes across processes and keep job, attempt, history and outbox state consistent.
 12. **Where is JPA used?** Account lookup uses a Spring Data JPA repository. The scheduling and worker paths use JDBC for explicit PostgreSQL locking and bulk SQL.

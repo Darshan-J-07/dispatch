@@ -15,7 +15,7 @@ Use bullets that reflect the work you can independently demonstrate. Dispatch wa
 
 ## Verification
 
-A local Windows environment ran Java 21, PostgreSQL 17.12, Redis 8.2.10 and multiple independent Java workers. The final run passed 24 Java unit tests, 10 native integrations, 4 frontend unit tests and 7 production-build browser tests. An eight-worker run completed 10,000 synthetic jobs in 152.40 seconds with zero failures. The recorded crash demonstration shows a lost first lease followed by a successful new fence on another worker. [Final test and failure results](../PROJECT_REPORT.md) · [Raw benchmark workloads and observed results](../benchmarks/README.md)
+A local Windows environment ran Java 21, PostgreSQL 17.12, Redis 8.2.10 and multiple independent Java workers. The initial baseline passed 45 checks. The pre-release audit records the expanded suite and results. An eight-worker run completed 10,000 synthetic jobs in 152.40 seconds with zero failures. The recorded crash demonstration shows a lost first lease followed by a successful new fence on another worker. [Current audit and test results](../PRE_RELEASE_AUDIT.md) · [Raw benchmark workloads and observed results](../benchmarks/README.md)
 
 The benchmark uses a bounded synthetic handler and a single development host. The current evidence comes from a local test deployment. Container builds and hosted CI execution require a Docker-capable runner.
 
@@ -33,8 +33,8 @@ The benchmark uses a bounded synthetic handler and a single development host. Th
       stale result rejection.}
     \resumeItem{DAG workflow orchestration with topological validation,
       transactional fan-in, and an authenticated real-time React console.}
-    \resumeItem{Validated with JUnit, real PostgreSQL and Redis, and
-      Playwright, including worker crash recovery on a local stack.}
+    \resumeItem{Verified worker crash recovery with real PostgreSQL and Redis.
+      Completed 10,000 synthetic jobs with eight workers on one host and zero failures.}
   \resumeItemListEnd
 ```
 

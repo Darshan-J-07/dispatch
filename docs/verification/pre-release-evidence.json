@@ -1,0 +1,279 @@
+{
+  "sourceRevision": "c0bceb8b6cc79645ad5147fd6676840619e47277",
+  "tests": {
+    "javaUnit": {
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0
+    },
+    "nativeIntegration": {
+      "passed": 18,
+      "failed": 0,
+      "skipped": 0
+    },
+    "frontendUnit": {
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browser": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "javaCoverage": {
+    "lines": {
+      "covered": 907,
+      "total": 1235
+    },
+    "branches": {
+      "covered": 371,
+      "total": 704
+    },
+    "instructions": {
+      "covered": 6285,
+      "total": 8716
+    }
+  },
+  "workerRecovery": {
+    "job": "7e6f88ab-ea29-4232-b302-3fd17575d807",
+    "attempts": [
+      {
+        "number": 2,
+        "fence": 2,
+        "workerId": "e331c19d-5ab3-4653-bbf4-4d2a23d67db0",
+        "state": "SUCCEEDED",
+        "startedAt": "2026-11-29T13:20:47.345309Z",
+        "finishedAt": "2026-11-29T13:21:07.351376Z",
+        "failure": null
+      },
+      {
+        "number": 1,
+        "fence": 1,
+        "workerId": "90a6c7f5-743a-4ea2-bb26-7e4d79042b00",
+        "state": "LEASE_LOST",
+        "startedAt": "2026-11-29T13:20:25.255789Z",
+        "finishedAt": "2026-11-29T13:20:40.736927Z",
+        "failure": "Worker lease expired"
+      }
+    ]
+  },
+  "restarts": [
+    {
+      "service": "redis",
+      "readinessDuringDowntime": 503,
+      "id": "c6fc2145-4745-461b-8ad4-def76b62a452",
+      "state": "SUCCEEDED",
+      "attempts": 1
+    },
+    {
+      "service": "postgres",
+      "readinessDuringDowntime": 503,
+      "id": "d4ed8326-004f-4347-b8a0-f67fd9f8bf16",
+      "state": "SUCCEEDED",
+      "attempts": 1
+    },
+    {
+      "service": "scheduler",
+      "overdueWhileStopped": "SCHEDULED",
+      "id": "c12b55cf-45a5-4899-8629-216e6780d3f9",
+      "state": "SUCCEEDED",
+      "attempts": 1
+    }
+  ],
+  "navigation": {
+    "navigationLinks": 8,
+    "theme": "light",
+    "filters": "empty result",
+    "workerDetails": true,
+    "pageErrors": [],
+    "serverErrors": [],
+    "failedRequests": []
+  },
+  "historicalBenchmarks": [
+    {
+      "file": "2026-11-29T12-33-00-557Z-100-jobs-2-workers.json",
+      "accepted": 100,
+      "terminal": 100,
+      "failed": 0,
+      "observedElapsedMs": 6103,
+      "reportedElapsedMs": 6408,
+      "p50Ms": 3251,
+      "p95Ms": 5075,
+      "p99Ms": 5292,
+      "queueWaitP95Ms": 431,
+      "workers": 2
+    },
+    {
+      "file": "2026-11-29T12-36-19-641Z-100-jobs-2-workers.json",
+      "accepted": 100,
+      "terminal": 100,
+      "failed": 0,
+      "observedElapsedMs": 5121,
+      "reportedElapsedMs": 5259,
+      "p50Ms": 2193,
+      "p95Ms": 4274,
+      "p99Ms": 4455,
+      "queueWaitP95Ms": 307,
+      "workers": 2
+    },
+    {
+      "file": "2026-11-29T12-41-58-886Z-100-jobs-1-workers.json",
+      "accepted": 100,
+      "terminal": 100,
+      "failed": 0,
+      "observedElapsedMs": 9285,
+      "reportedElapsedMs": 9367,
+      "p50Ms": 4640,
+      "p95Ms": 7878,
+      "p99Ms": 8386,
+      "queueWaitP95Ms": 521,
+      "workers": 1
+    },
+    {
+      "file": "2026-11-29T12-44-14-740Z-100-jobs-4-workers.json",
+      "accepted": 100,
+      "terminal": 100,
+      "failed": 0,
+      "observedElapsedMs": 6650,
+      "reportedElapsedMs": 8160,
+      "p50Ms": 4673,
+      "p95Ms": 5607,
+      "p99Ms": 5696,
+      "queueWaitP95Ms": 1620,
+      "workers": 4
+    },
+    {
+      "file": "2026-11-29T12-44-48-010Z-1000-jobs-4-workers.json",
+      "accepted": 1000,
+      "terminal": 1000,
+      "failed": 0,
+      "observedElapsedMs": 31841,
+      "reportedElapsedMs": 32144,
+      "p50Ms": 14089,
+      "p95Ms": 24032,
+      "p99Ms": 25117,
+      "queueWaitP95Ms": 502,
+      "workers": 4
+    },
+    {
+      "file": "2026-11-29T12-47-10-083Z-5000-jobs-4-workers.json",
+      "accepted": 5000,
+      "terminal": 5000,
+      "failed": 0,
+      "observedElapsedMs": 140804,
+      "reportedElapsedMs": 141079,
+      "p50Ms": 60928,
+      "p95Ms": 115083,
+      "p99Ms": 119395,
+      "queueWaitP95Ms": 479,
+      "workers": 4
+    },
+    {
+      "file": "2026-11-29T12-50-28-803Z-10000-jobs-8-workers.json",
+      "accepted": 10000,
+      "terminal": 10000,
+      "failed": 0,
+      "observedElapsedMs": 150861,
+      "reportedElapsedMs": 152403,
+      "p50Ms": 61321,
+      "p95Ms": 107385,
+      "p99Ms": 112068,
+      "queueWaitP95Ms": 489,
+      "workers": 8
+    },
+    {
+      "file": "2026-11-29T12-50-34-285Z-100-jobs-8-workers.json",
+      "accepted": 100,
+      "terminal": 100,
+      "failed": 0,
+      "observedElapsedMs": 1297,
+      "reportedElapsedMs": 1655,
+      "p50Ms": 717,
+      "p95Ms": 1135,
+      "p99Ms": 1146,
+      "queueWaitP95Ms": 313,
+      "workers": 8
+    },
+    {
+      "file": "2026-11-29T12-50-54-553Z-100-jobs-4-workers.json",
+      "accepted": 100,
+      "terminal": 100,
+      "failed": 0,
+      "observedElapsedMs": 2783,
+      "reportedElapsedMs": 2966,
+      "p50Ms": 1500,
+      "p95Ms": 2557,
+      "p99Ms": 2679,
+      "queueWaitP95Ms": 427,
+      "workers": 4
+    }
+  ],
+  "historicalStages": {
+    "rows": 10000,
+    "distinct_jobs": 10000,
+    "workers": 8,
+    "succeeded": 10000,
+    "extra_attempts": 0,
+    "submission_span_ms": 37600,
+    "admission_span_ms": 150395,
+    "p95_admission_ms": 107059,
+    "p95_queue_ms": 488,
+    "p95_execution_ms": 45
+  },
+  "repeats": {
+    "before": [
+      {
+        "rate": 16.46,
+        "run": 6075,
+        "p95": 5436,
+        "queuedP95": 415,
+        "terminal": 100,
+        "failed": 0
+      },
+      {
+        "rate": 18.56,
+        "run": 5389,
+        "p95": 5214,
+        "queuedP95": 446,
+        "terminal": 100,
+        "failed": 0
+      },
+      {
+        "rate": 15.58,
+        "run": 6419,
+        "p95": 6032,
+        "queuedP95": 410,
+        "terminal": 100,
+        "failed": 0
+      }
+    ],
+    "after": [
+      {
+        "rate": 12.53,
+        "run": 7979,
+        "p95": 7514,
+        "queuedP95": 396,
+        "terminal": 100,
+        "failed": 0
+      },
+      {
+        "rate": 17.82,
+        "run": 5612,
+        "p95": 5086,
+        "queuedP95": 489,
+        "terminal": 100,
+        "failed": 0
+      },
+      {
+        "rate": 13.52,
+        "run": 7398,
+        "p95": 6997,
+        "queuedP95": 401,
+        "terminal": 100,
+        "failed": 0
+      }
+    ]
+  }
+}
