@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, Edit2, Plus } from 'lucide-react'
+import { CalendarClock, Pencil, Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, datetime, useRead, writable, type Page, type Schedule, type User, type Worker, type WorkerDetail } from './api'
@@ -68,7 +68,7 @@ export function Schedules({ user }: { user: User }) {
               <button className="button compact" disabled={change.isPending}>Save</button><button className="button compact" type="button" onClick={() => setEdit(undefined)}>Cancel</button></form> :
               <span className="mono nowrap">{schedule.cron}</span>}</td><td><Status state={schedule.enabled ? 'ACTIVE' : 'OFFLINE'} /></td>
             <td className="quiet nowrap">{schedule.enabled ? datetime(schedule.nextAt) : 'Paused'}</td>
-            {writable(user) && <td><div className="row-actions"><button className="button icon-button" aria-label={`Edit cron for ${schedule.name}`} onClick={() => setEdit(schedule.id)}><Edit2 size={14} /></button>
+            {writable(user) && <td><div className="row-actions"><button className="button icon-button" aria-label={`Edit cron for ${schedule.name}`} onClick={() => setEdit(schedule.id)}><Pencil size={16} /></button>
               <button className="button compact" disabled={change.isPending} onClick={() => change.mutate({ path: `/schedules/${schedule.id}`, method: 'PATCH', body: { enabled: !schedule.enabled } })}>{schedule.enabled ? 'Pause' : 'Resume'}</button></div></td>}
           </tr>)}</tbody>
         </table></div> : <Empty text="No recurring schedules yet." />}

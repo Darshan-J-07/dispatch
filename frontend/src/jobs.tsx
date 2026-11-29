@@ -55,7 +55,10 @@ export function Jobs({ user, dead = false }: { user: User; dead?: boolean }) {
         <select aria-label="Sort jobs" value={value('sort', 'newest')} onChange={e => set('sort', e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="priority">Highest priority</option></select>
       </div>}
       {list.isPending ? <Pending /> : list.error ? <ErrorMessage error={list.error} retry={() => void list.refetch()} /> : <>
-        <JobsTable jobs={list.data.items} actions={dead && writable(user) ? job => job.workflowId ? '—' :
+        <JobsTable jobs={list.data.items}
+          emptyText={page > 0 ? 'No jobs on this page.' : dead ? 'The dead-letter queue is empty.' :
+            value('search') || value('state') ? 'No jobs match this view.' : 'No jobs have been submitted yet.'}
+          actions={dead && writable(user) ? job => job.workflowId ? '—' :
           <button className="button compact" disabled={requeue.isPending || Boolean(job.expiresAt && new Date(job.expiresAt).getTime() <= now)} onClick={() => requeue.mutate(job.id)}><RotateCcw size={14} /> Requeue</button> : undefined} />
         <Pager data={list.data} setPage={p => set('page', String(p))} />
       </>}

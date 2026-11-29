@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, GitFork, Plus, X } from 'lucide-react'
+import { ArrowRight, Network, Plus, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, datetime, useRead, writable, type Page, type User, type Workflow, type WorkflowDetail } from './api'
@@ -51,7 +51,7 @@ export function CreateWorkflow() {
       <div className="form-grid"><label>Workflow name<input name="name" maxLength={120} placeholder="Daily processing pipeline" required /></label>
         <label>Failure policy<select name="policy"><option value="REQUIRE_SUCCESS">Require successful prerequisites</option><option value="ALL_TERMINAL">Run after all prerequisites finish</option></select></label></div>
       <label>Workflow nodes <span className="field-note">JSON array with node keys and dependencies</span><textarea rows={18} spellCheck={false} value={nodes} onChange={e => setNodes(e.target.value)} required /></label>
-      <div className="form-actions"><Link className="button" to="/workflows">Cancel</Link><button className="button primary" disabled={mutation.isPending}><GitFork size={16} />Create workflow</button></div>
+      <div className="form-actions"><Link className="button" to="/workflows">Cancel</Link><button className="button primary" disabled={mutation.isPending}><Network size={16} />Create workflow</button></div>
     </form>
   </>
 }

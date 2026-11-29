@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Activity, Box, CalendarClock, ChevronDown, CircleHelp, GitFork, LayoutDashboard, ListTodo, LogOut, Menu, Moon, Server, Settings as SettingsIcon, Sun, TriangleAlert, X, Zap } from 'lucide-react'
+import { ArchiveX, CalendarClock, ChartNoAxesCombined, LayoutDashboard, ListOrdered, ListTodo, LogOut, Menu, Moon, Network, Server, Settings as SettingsIcon, Sun, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
@@ -9,6 +9,8 @@ import { Schedules, WorkerDetails, Workers } from './resources'
 import { Banner, ErrorMessage, Header, Panel, Pending } from './ui'
 import { CreateWorkflow, WorkflowDetails, Workflows } from './workflows'
 import './style.css'
+import './dashboard.css'
+import './console-refinement.css'
 
 const Overview = lazy(() => import('./overview').then(module => ({ default: module.Overview })))
 
@@ -16,17 +18,17 @@ const client = new QueryClient({ defaultOptions: { queries: { staleTime: 1500, r
 const nav = [
   { title: 'Execution', links: [
     { label: 'Overview', path: '/', Icon: LayoutDashboard }, { label: 'Jobs', path: '/jobs', Icon: ListTodo },
-    { label: 'Workflows', path: '/workflows', Icon: GitFork }, { label: 'Schedules', path: '/schedules', Icon: CalendarClock },
-    { label: 'Dead-letter queue', path: '/dead-letter', Icon: TriangleAlert },
+    { label: 'Workflows', path: '/workflows', Icon: Network }, { label: 'Schedules', path: '/schedules', Icon: CalendarClock },
+    { label: 'Dead-letter queue', path: '/dead-letter', Icon: ArchiveX },
   ] },
   { title: 'Operations', links: [
-    { label: 'Workers', path: '/workers', Icon: Server }, { label: 'Monitoring', path: '/monitoring', Icon: Activity },
+    { label: 'Workers', path: '/workers', Icon: Server }, { label: 'Monitoring', path: '/monitoring', Icon: ChartNoAxesCombined },
     { label: 'Settings', path: '/settings', Icon: SettingsIcon },
   ] },
 ]
 
 function Logo() {
-  return <span className="brand"><span className="brand-mark"><Zap size={20} fill="currentColor" /></span><span>Dispatch<small>Execution console</small></span></span>
+  return <span className="brand"><span className="brand-mark"><ListOrdered size={21} aria-hidden="true" /></span><span>Dispatch<small>Execution console</small></span></span>
 }
 
 function App() {
@@ -96,10 +98,10 @@ function Console({ user, theme, toggle }: { user: User; theme: string; toggle: (
     </aside>
     <div className="workspace">
       <div className="topbar"><div className="top-left"><button className="icon-button ghost mobile-menu" aria-label="Open navigation" onClick={() => setDrawer(true)}><Menu size={21} /></button>
-        <Box size={16} /><span>Dispatch</span><span className="slash">/</span><strong>{active?.label ?? 'Console'}</strong></div>
+        <span>Dispatch</span><span className="slash" aria-hidden="true">/</span><strong>{active?.label ?? 'Console'}</strong></div>
         <div className="top-actions"><span className="live" role="status"><i className={live ? 'dot green' : 'dot amber'} />{live ? 'Live' : 'Reconnecting'}</span>
           <button className="icon-button ghost" onClick={toggle} aria-label="Toggle theme" title="Toggle theme">{theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}</button>
-          <Link className="icon-button ghost help" to="/settings" aria-label="Console settings"><CircleHelp size={17} /></Link>
+          <Link className="icon-button ghost help" to="/settings" aria-label="Console settings"><SettingsIcon size={17} /></Link>
         </div>
       </div>
       <main className="content" id="main">
@@ -128,7 +130,7 @@ function Console({ user, theme, toggle }: { user: User; theme: string; toggle: (
 function Settings({ user, theme, toggle }: { user: User; theme: string; toggle: () => void }) {
   return <>
     <Header title="Settings" detail="Manage console preferences and view your session permissions." />
-    <Panel title="Appearance"><div className="settings-row"><div><strong>Color theme</strong><p>Stored in this browser.</p></div><button className="button" onClick={toggle}>{theme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}{theme === 'dark' ? 'Dark' : 'Light'}<ChevronDown size={14} /></button></div></Panel>
+    <Panel title="Appearance"><div className="settings-row"><div><strong>Color theme</strong><p>Stored in this browser.</p></div><button className="button" onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>{theme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}{theme === 'dark' ? 'Dark' : 'Light'}</button></div></Panel>
     <Panel title="Session"><dl className="details-grid"><div><dt>Signed in as</dt><dd>{user.username}</dd></div><div><dt>Role</dt><dd>{user.roles.join(', ')}</dd></div>
       <div><dt>Data visibility</dt><dd>{user.roles.includes('ADMIN') ? 'All jobs and workflows' : 'Owned jobs and workflows'}</dd></div>
       <div><dt>Changes</dt><dd>{writable(user) ? 'Enabled' : 'Read only'}</dd></div></dl></Panel>

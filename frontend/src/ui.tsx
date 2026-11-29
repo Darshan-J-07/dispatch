@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { AlertCircle, ArrowDown, ArrowLeft, ArrowRight, ChevronRight, CircleDashed, Inbox, LoaderCircle } from 'lucide-react'
+import { AlertCircle, ArrowDown, ArrowLeft, ArrowRight, ChevronRight, Clock3, Inbox } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { datetime, message, type Job, type Page } from './api'
 
@@ -24,14 +24,19 @@ export function Panel({ title, note, action, children }: { title: string; note?:
   return <section className="panel"><div className="panel-heading"><div><h2>{title}</h2>{note && <p>{note}</p>}</div>{action}</div>{children}</section>
 }
 
-export function Pending() { return <div className="empty" role="status"><LoaderCircle className="spinner" size={19} /> Loading…</div> }
+export function Pending() {
+  return <div className="pending-state" role="status">
+    <span>Loading…</span>
+    <div className="pending-lines" aria-hidden="true"><span /><span /><span /></div>
+  </div>
+}
 
 export function ErrorMessage({ error, retry }: { error: unknown; retry?: () => void }) {
   return <div role="alert" className="error"><AlertCircle size={17} /><span>{message(error)}</span>{retry && <button className="button compact" onClick={retry}>Try again</button>}</div>
 }
 
 export function Empty({ text = 'No records to show.', icon = 'inbox' }: { text?: string; icon?: 'inbox' | 'waiting' }) {
-  return <div className="empty">{icon === 'inbox' ? <Inbox size={22} /> : <CircleDashed size={22} />}{text}</div>
+  return <div className="empty">{icon === 'inbox' ? <Inbox size={20} aria-hidden="true" /> : <Clock3 size={20} aria-hidden="true" />}{text}</div>
 }
 
 export function Pager<T>({ data, setPage }: { data: Page<T>; setPage: (page: number) => void }) {
@@ -42,8 +47,10 @@ export function Pager<T>({ data, setPage }: { data: Page<T>; setPage: (page: num
   </div>
 }
 
-export function JobsTable({ jobs, actions, compact = false }: { jobs: Job[]; actions?: (job: Job) => ReactNode; compact?: boolean }) {
-  if (!jobs.length) return <Empty text="No jobs match this view." />
+export function JobsTable({ jobs, actions, compact = false, emptyText = 'No jobs match this view.' }: {
+  jobs: Job[]; actions?: (job: Job) => ReactNode; compact?: boolean; emptyText?: string
+}) {
+  if (!jobs.length) return <Empty text={emptyText} />
   return <div className="table-scroll"><table>
     <thead><tr><th>Job</th><th>Status</th>{!compact && <><th>Priority</th><th>Attempts</th></>}<th>Submitted <ArrowDown size={12} /></th>{actions && <th>Actions</th>}<th aria-label="Details" /></tr></thead>
     <tbody>{jobs.map(job => <tr key={job.id}>

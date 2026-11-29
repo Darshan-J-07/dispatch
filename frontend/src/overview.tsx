@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, CheckCircle2, Clock3, Database, ListTodo, Plus, Server } from 'lucide-react'
+import { ArrowRight, Plus } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Link } from 'react-router-dom'
 import { count, duration, shortTime, useRead, writable, type Job, type Metrics, type Page, type User } from './api'
@@ -13,8 +13,8 @@ export function Overview({ user, monitoring = false }: { user: User; monitoring?
       action={!monitoring && writable(user) && <Link className="button primary" to="/jobs/new"><Plus size={17} /> Submit job</Link>} />
     {metrics.isPending ? <Pending /> : metrics.error ? <ErrorMessage error={metrics.error} retry={() => void metrics.refetch()} /> :
       <DashboardMetrics metrics={metrics.data} monitoring={monitoring} />}
-    {!monitoring && <Panel title="Recent jobs" action={<Link className="button compact" to="/jobs">View jobs <ArrowUpRight size={14} /></Link>}>
-      {jobs.isPending ? <Pending /> : jobs.error ? <ErrorMessage error={jobs.error} retry={() => void jobs.refetch()} /> : <JobsTable jobs={jobs.data.items} compact />}
+    {!monitoring && <Panel title="Recent jobs" action={<Link className="button compact" to="/jobs">View jobs <ArrowRight size={14} /></Link>}>
+      {jobs.isPending ? <Pending /> : jobs.error ? <ErrorMessage error={jobs.error} retry={() => void jobs.refetch()} /> : <JobsTable jobs={jobs.data.items} compact emptyText="No jobs have been submitted yet." />}
     </Panel>}
   </>
 }
@@ -23,22 +23,22 @@ function DashboardMetrics({ metrics, monitoring }: { metrics: Metrics; monitorin
   const terminal = metrics.states.SUCCEEDED + metrics.states.FAILED + metrics.states.DEAD_LETTERED
   const rate = terminal === 0 ? '—' : `${(100 * metrics.states.SUCCEEDED / terminal).toFixed(1)}%`
   const stats = monitoring ? [
-    { label: 'Execution p95', value: duration(metrics.executionP95Ms), caption: 'Finished attempts · 24h', Icon: Activity },
-    { label: 'Queue wait', value: duration(metrics.queueWaitAverageMs), caption: 'Average · 24h', Icon: Clock3 },
-    { label: 'Throughput', value: count.format(metrics.throughputLastMinute), caption: 'Jobs finished · 1m', Icon: Database },
-    { label: 'Worker slots', value: `${metrics.capacity - metrics.available} / ${metrics.capacity}`, caption: 'Occupied / available capacity', Icon: Server },
-    { label: 'Success rate', value: rate, caption: 'All completed outcomes', Icon: CheckCircle2 },
+    { label: 'Execution p95', value: duration(metrics.executionP95Ms), caption: 'Finished attempts · 24h' },
+    { label: 'Queue wait', value: duration(metrics.queueWaitAverageMs), caption: 'Average · 24h' },
+    { label: 'Throughput', value: count.format(metrics.throughputLastMinute), caption: 'Jobs finished · 1m' },
+    { label: 'Worker slots', value: `${metrics.capacity - metrics.available} / ${metrics.capacity}`, caption: 'Occupied / available capacity' },
+    { label: 'Success rate', value: rate, caption: 'All completed outcomes' },
   ] : [
-    { label: 'Total jobs', value: count.format(metrics.total), caption: 'All submitted jobs', Icon: Database },
-    { label: 'Queued', value: count.format(metrics.states.QUEUED), caption: `${metrics.states.SCHEDULED} scheduled`, Icon: ListTodo },
-    { label: 'Running', value: count.format(metrics.states.RUNNING), caption: `${metrics.capacity} worker slots`, Icon: Activity },
-    { label: 'Success rate', value: rate, caption: `${metrics.states.SUCCEEDED} succeeded`, Icon: CheckCircle2 },
-    { label: 'Active workers', value: count.format(metrics.activeWorkers), caption: `${metrics.available} slots free`, Icon: Server },
+    { label: 'Total jobs', value: count.format(metrics.total), caption: 'All submitted jobs' },
+    { label: 'Queued', value: count.format(metrics.states.QUEUED), caption: `${metrics.states.SCHEDULED} scheduled` },
+    { label: 'Running', value: count.format(metrics.states.RUNNING), caption: `${metrics.capacity} worker slots` },
+    { label: 'Success rate', value: rate, caption: `${metrics.states.SUCCEEDED} succeeded` },
+    { label: 'Active workers', value: count.format(metrics.activeWorkers), caption: `${metrics.available} slots free` },
   ]
   const shown = ['SUCCEEDED', 'RUNNING', 'QUEUED', 'SCHEDULED', 'RETRY_WAIT', 'FAILED', 'DEAD_LETTERED', 'CANCELLED'] as const
   return <>
     <section className="stat-grid" aria-label="Execution metrics">
-      {stats.map(({ label, value, caption, Icon }) => <div className="stat" key={label}><div className="stat-label"><span>{label}</span><Icon size={16} /></div><strong>{value}</strong><small>{caption}</small></div>)}
+      {stats.map(({ label, value, caption }) => <div className="stat" key={label}><div className="stat-label">{label}</div><strong>{value}</strong><small>{caption}</small></div>)}
     </section>
     <div className="overview-grid">
       <Panel title="Execution activity" note="Terminal outcomes and retry transitions per minute" action={<span className="period">Last 30 min · UTC</span>}>
@@ -49,13 +49,13 @@ function DashboardMetrics({ metrics, monitoring }: { metrics: Metrics; monitorin
               <XAxis dataKey="minute" tickFormatter={shortTime} tickLine={false} axisLine={false} minTickGap={31} tick={{ fill: 'var(--muted)', fontSize: 11 }} />
               <YAxis width={35} allowDecimals={false} domain={[0, 'auto']} tickLine={false} axisLine={false} tick={{ fill: 'var(--muted)', fontSize: 11 }} />
               <Tooltip labelFormatter={x => shortTime(String(x)) + ' UTC'} contentStyle={{ background: 'var(--panel)', borderColor: 'var(--border)', borderRadius: 5 }} />
-              <Area type="monotone" dataKey="succeeded" name="Succeeded" stroke="var(--accent)" fill="var(--accent)" fillOpacity={0.13} strokeWidth={2} isAnimationActive={false} />
+              <Area type="monotone" dataKey="succeeded" name="Succeeded" stroke="var(--green)" fill="var(--green)" fillOpacity={0.13} strokeWidth={2} isAnimationActive={false} />
               <Area type="monotone" dataKey="failed" name="Failed" stroke="var(--red)" fill="var(--red)" fillOpacity={0.1} strokeWidth={2} isAnimationActive={false} />
               <Area type="monotone" dataKey="retries" name="Retries" stroke="var(--amber)" fill="var(--amber)" fillOpacity={0.05} strokeWidth={1.5} isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>
         </div> : <Empty text="No execution metrics yet." />}
-        <div className="chart-legend"><span><i className="dot blue" />Succeeded</span><span><i className="dot red" />Failed</span><span><i className="dot amber" />Retries</span></div>
+        <div className="chart-legend"><span><i className="dot green" />Succeeded</span><span><i className="dot red" />Failed</span><span><i className="dot amber" />Retries</span></div>
       </Panel>
       <Panel title="Job states" note="Current state across submitted jobs">
         <div className="distribution" aria-hidden="true">{shown.map(state => metrics.states[state] > 0 &&
