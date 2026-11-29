@@ -1,0 +1,129 @@
+name: dispatch
+
+x-backend: &backend
+  image: dispatch-backend:local
+  build: ./backend
+  restart: unless-stopped
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+  healthcheck:
+    test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9091/actuator/health/readiness"]
+    interval: 10s
+    timeout: 4s
+    retries: 12
+    start_period: 20s
+  environment: &backend-env
+    DATABASE_URL: jdbc:postgresql://postgres:5432/dispatch
+    DATABASE_USER: ${DATABASE_USER:-dispatch}
+    DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+    REDIS_HOST: redis
+    REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    MANAGEMENT_ADDRESS: 0.0.0.0
+    WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+    SECURE_COOKIES: ${SECURE_COOKIES:-false}
+    APPROVED_HTTP_TARGETS: ${APPROVED_HTTP_TARGETS:-}
+
+services:
+  postgres:
+    image: postgres:17.12-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DATABASE_USER:-dispatch}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+      POSTGRES_DB: dispatch
+      TZ: UTC
+    volumes: [pg_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 4s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:8.2.10-alpine
+    restart: unless-stopped
+    environment: 
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    command: ["sh", "-ec", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -qx PONG"]
+      interval: 4s
+      timeout: 3s
+      retries: 15
+
+  api:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      SPRING_PROFILES_ACTIVE: api
+      WRITE_RATE_LIMIT: ${WRITE_RATE_LIMIT:-1200}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      DEVELOPER_PASSWORD: ${DEVELOPER_PASSWORD:-}
+      VIEWER_PASSWORD: ${VIEWER_PASSWORD:-}
+  scheduler:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      SPRING_PROFILES_ACTIVE: scheduler
+  delivery:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      SPRING_PROFILES_ACTIVE: delivery
+  recovery:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      SPRING_PROFILES_ACTIVE: recovery
+  worker:
+    <<: *backend
+    stop_grace_period: 25s
+    environment:
+      <<: *backend-env
+      SPRING_PROFILES_ACTIVE: worker
+
+  frontend:
+    image: dispatch-frontend:local
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      api: {condition: service_healthy}
+    ports: ["127.0.0.1:${FRONTEND_PORT:-8080}:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  prometheus:
+    image: prom/prometheus:v3.8.1
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    volumes:
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    depends_on: [prometheus]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    entrypoint: ["/bin/sh", "-ec", 'test -n "$$GF_SECURITY_ADMIN_PASSWORD" && exec /run.sh']
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+volumes:
+  pg_data:
+  redis_data:
+  prometheus_data:
+  grafana_data:
