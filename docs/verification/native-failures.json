@@ -1,0 +1,119 @@
+{
+  "environment": {
+    "os": "Windows",
+    "java": "Temurin 21",
+    "postgresql": "17.12",
+    "redis": "8.2.10",
+    "isolation": "loopback disposable services"
+  },
+  "workerCrash": {
+    "job": "9b94f581-bc3c-4d79-a0c4-37a6ca42e0df",
+    "attempts": [
+      {
+        "number": 2,
+        "fence": 2,
+        "workerId": "a4ff28d6-bb6f-4dfa-a70f-e3cf5b7b5b88",
+        "state": "SUCCEEDED",
+        "startedAt": "2026-11-29T12:40:31.078680Z",
+        "finishedAt": "2026-11-29T12:40:51.087347Z",
+        "failure": null
+      },
+      {
+        "number": 1,
+        "fence": 1,
+        "workerId": "a825be01-41c6-4805-b099-543e332b14d9",
+        "state": "LEASE_LOST",
+        "startedAt": "2026-11-29T12:40:09.044636Z",
+        "finishedAt": "2026-11-29T12:40:24.292276Z",
+        "failure": "Worker lease expired"
+      }
+    ]
+  },
+  "workflow": {
+    "id": "ec0600cb-f560-4c4d-8d2e-1b46a2aa8bb1",
+    "name": "Demo fan-out and fan-in 4547ebb1",
+    "owner": "admin",
+    "state": "SUCCEEDED",
+    "policy": "REQUIRE_SUCCESS",
+    "createdAt": "2026-11-29T12:40:08.435447Z",
+    "finishedAt": "2026-11-29T12:40:50.089157Z",
+    "completed": 4,
+    "total": 4
+  },
+  "batch": [
+    {
+      "id": "5688d902-0342-4218-9e43-ca95a08e1d3a",
+      "name": "Batch checksum simulation 4547ebb1",
+      "outcome": "SUCCEEDED"
+    },
+    {
+      "id": "7aed78b2-e0f7-4f63-bb42-197745d31718",
+      "name": "Batch report simulation 4547ebb1",
+      "outcome": "SUCCEEDED"
+    },
+    {
+      "id": "e1e33945-198d-467b-8767-8915435546f7",
+      "name": "Transient failure 4547ebb1",
+      "outcome": "SUCCEEDED"
+    },
+    {
+      "id": "73241e2e-1cba-4002-880b-2a1cfff1f74a",
+      "name": "Dead-letter demonstration 4547ebb1",
+      "outcome": "DEAD_LETTERED"
+    }
+  ],
+  "deadLetterRequeue": "73241e2e-1cba-4002-880b-2a1cfff1f74a",
+  "schedulerRestart": {
+    "role": "scheduler",
+    "during": "SCHEDULED",
+    "id": "4d5d5fe2-3509-408e-84d1-cefe12a8f366",
+    "state": "SUCCEEDED",
+    "attempts": 1
+  },
+  "redisRestart": {
+    "readinessDuringDowntime": 503,
+    "role": "redis",
+    "id": "d8648b9f-0126-4eca-b88f-4632724a6018",
+    "state": "SUCCEEDED",
+    "attempts": 1
+  },
+  "postgresRestart": {
+    "readinessDuringDowntime": 503,
+    "id": "07be6f23-bbe7-4bfe-b7ce-ea738f4fc0d6",
+    "state": "SUCCEEDED",
+    "attempts": 1
+  },
+  "submissionDuplicate": {
+    "scenario": "duplicate",
+    "outcome": "verified",
+    "jobs": [
+      "fdf09a87-b5d9-4419-ad86-ff5e64a7adf6"
+    ]
+  },
+  "timeout": {
+    "scenario": "timeout",
+    "outcome": "verified",
+    "jobs": [
+      "dd629999-a757-41f5-8efb-d6526921d4f6"
+    ]
+  },
+  "capacity": {
+    "scenario": "capacity",
+    "outcome": "verified",
+    "jobs": [
+      "6fa58ee9-3da6-443a-b18e-5ffe637ca81f",
+      "809f44c6-400b-4b2c-86b9-a8107aa255f3",
+      "87be6a10-50cf-4e55-888f-77fe133c3e10",
+      "f8c1a9f6-bc88-4207-b3d9-8f12f7948006",
+      "4e640faa-899c-4102-8304-f04448b422ac",
+      "2a31c26b-cc60-4470-94f8-7977ab72b6b6",
+      "57e079ff-72ac-4ad8-86bc-6e746037c7b3",
+      "b089c784-e6c7-4210-bacc-4fd160b30b9b",
+      "4a637a6d-17f2-41cc-bd90-8ffb1d68e937",
+      "04bd9670-bfcf-4ae6-86a1-764cb2b61807",
+      "0a19a65c-afc1-4d49-8e2f-013af8855260",
+      "1c1e6b92-e712-4a77-a718-c102ba214cfd",
+      "3701c924-735a-4921-8c24-f1b047bee2f1"
+    ]
+  }
+}
