@@ -30,7 +30,7 @@ jobs:
           echo '777b4bb7ddd10bdcc8a1aa398d37d05e91e866e7586f9cff3fca2f72b8153033  osv-scanner' | sha256sum --check
           chmod +x osv-scanner
           ./osv-scanner scan source -L target/bom.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: backend-test-results
