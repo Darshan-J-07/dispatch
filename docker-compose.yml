@@ -21,6 +21,10 @@ x-backend: &backend
     REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
     MANAGEMENT_ADDRESS: 0.0.0.0
     WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+    LEASE_SECONDS: ${LEASE_SECONDS:-15}
+    HEARTBEAT_MS: ${HEARTBEAT_MS:-3000}
+    RETRY_BASE_MS: ${RETRY_BASE_MS:-500}
+    RETRY_LIMIT_MS: ${RETRY_LIMIT_MS:-60000}
     SECURE_COOKIES: ${SECURE_COOKIES:-false}
     APPROVED_HTTP_TARGETS: ${APPROVED_HTTP_TARGETS:-}
 
@@ -67,22 +71,26 @@ services:
     environment:
       <<: *backend-env
       SPRING_PROFILES_ACTIVE: scheduler
+      DB_POOL_SIZE: 4
   delivery:
     <<: *backend
     environment:
       <<: *backend-env
       SPRING_PROFILES_ACTIVE: delivery
+      DB_POOL_SIZE: 4
   recovery:
     <<: *backend
     environment:
       <<: *backend-env
       SPRING_PROFILES_ACTIVE: recovery
+      DB_POOL_SIZE: 4
   worker:
     <<: *backend
     stop_grace_period: 25s
     environment:
       <<: *backend-env
       SPRING_PROFILES_ACTIVE: worker
+      DB_POOL_SIZE: ${WORKER_DB_POOL_SIZE:-6}
 
   frontend:
     image: dispatch-frontend:local

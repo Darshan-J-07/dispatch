@@ -15,8 +15,12 @@ export async function until(action, accepts, duration = 60000, interval = 250) {
   while (Date.now() < deadline) {
     try {
       previous = await action()
-      if (accepts(previous)) return previous
-    } catch (error) { previous = error.message }
+    } catch (error) {
+      previous = error.message
+      await delay(interval)
+      continue
+    }
+    if (accepts(previous)) return previous
     await delay(interval)
   }
   throw new Error(`Condition timed out: ${JSON.stringify(previous)?.slice(0, 500)}`)

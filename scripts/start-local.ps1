@@ -33,8 +33,11 @@ function Start-DispatchProcess {
         if (Get-Process -Id $previous -ErrorAction SilentlyContinue) { throw "$Name is already running as PID $previous." }
     }
     $env:HOSTNAME = $Name
+    $poolSize = if ($Profiles -eq 'worker') {
+        if ($env:WORKER_DB_POOL_SIZE) { [int]$env:WORKER_DB_POOL_SIZE } else { 6 }
+    } elseif ($Profiles -eq 'scheduler') { 4 } else { 12 }
     $params = @('-Xmx256m', '-XX:ActiveProcessorCount=4', '-Djava.awt.headless=true', '-jar', ('"' + $runtimeJar + '"'),
-        "--spring.profiles.active=$Profiles", "--server.port=$Port", '--server.address=127.0.0.1',
+        "--spring.profiles.active=$Profiles", "--spring.datasource.hikari.maximum-pool-size=$poolSize", "--server.port=$Port", '--server.address=127.0.0.1',
         "--management.server.port=$Management", '--management.server.address=127.0.0.1')
     $process = Start-Process -FilePath $java -ArgumentList $params -WorkingDirectory $root -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput (Join-Path $state "$Name.log") -RedirectStandardError (Join-Path $state "$Name.err")
