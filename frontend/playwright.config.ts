@@ -10,7 +10,7 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     baseURL: process.env.DISPATCH_E2E_URL ?? 'http://127.0.0.1:8080',
     launchOptions: process.env.DISPATCH_CHROMIUM_PATH ? { executablePath: process.env.DISPATCH_CHROMIUM_PATH } : {},
-    trace: 'retain-on-failure',
-    screenshot: 'only-on-failure',
+    trace: process.env.CI ? 'off' : 'retain-on-failure',
+    screenshot: process.env.CI ? 'off' : 'only-on-failure',
   },
 })

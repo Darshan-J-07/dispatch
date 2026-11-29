@@ -7,6 +7,14 @@
 .env.*
 !.env.example
 *.log
+*.pid
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.rdb
+*.aof
 .idea/
 .vscode/
 .DS_Store
